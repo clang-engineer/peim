@@ -174,21 +174,21 @@ Waiting → Ready는 I/O·이벤트 완료에 따른 상태 전이이며, 중기
 
 ### 알고리즘
 
-| 분류 | 알고리즘 | 선택 기준 |
-|---|---|---|
-| 기본 스케줄링 | FCFS (First Come First Served) | 도착 순서 |
-| | SJF (Shortest Job First) | 실행 시간이 짧은 작업 |
-| | SRTF (Shortest Remaining Time First) | 남은 시간이 짧은 작업 |
-| | RR (Round Robin) | Time Quantum에 따른 순환 |
-| | Priority | 우선순위 |
-| 다중 큐 스케줄링 | MLQ (Multi-Level Queue) | 작업별 고정 큐 |
-| | MLFQ (Multi-Level Feedback Queue) | 실행 특성에 따른 큐 이동 |
-| 실시간 스케줄링 | RM (Rate Monotonic) | 반복 주기가 짧은 작업 우선 |
-| | EDF (Earliest Deadline First) | 마감시간이 가까운 작업 우선 |
+| 분류 | 알고리즘 | 선택 기준 | 선점 여부 |
+|---|---|---|---|
+| 기본 스케줄링 | FCFS (First Come First Served) | 도착 순서 | 비선점형 |
+| | SJF (Shortest Job First) | 실행 시간이 짧은 작업 | 비선점형 |
+| | SRTF (Shortest Remaining Time First) | 남은 시간이 짧은 작업 | 선점형 |
+| | RR (Round Robin) | Time Quantum에 따른 순환 | 선점형 |
+| | Priority | 우선순위 | 둘 다 가능 |
+| 다중 큐 스케줄링 | MLQ (Multi-Level Queue) | 작업별 고정 큐 | 큐 내부·큐 간 정책에 따라 다름 |
+| | MLFQ (Multi-Level Feedback Queue) | 실행 특성에 따른 큐 이동 | 일반적으로 선점형 |
+| 실시간 스케줄링 | RM (Rate Monotonic) | 반복 주기가 짧은 작업 우선 | 표준 모델은 선점형 |
+| | EDF (Earliest Deadline First) | 마감시간이 가까운 작업 우선 | 둘 다 가능 (대표 모델은 선점형) |
 
 기본 스케줄링·다중 큐·실시간은 학습을 위한 묶음이며 상호 배타적인 분류는 아니다. 다중 큐 내부에서 FCFS나 RR을 사용할 수 있고, 실시간 스케줄링에도 우선순위 기반 정책이 적용될 수 있다.
 
-FCFS·SJF는 대표적인 비선점형, RR·SRTF는 대표적인 선점형이다. SRTF는 SJF의 선점형 방식이며 Priority는 두 방식 모두 가능하다.
+SRTF는 SJF의 선점형 방식이다. 다중 큐는 큐 관리 구조, 실시간 스케줄링은 시간 제약을 충족하기 위한 정책이므로 선점 여부와 별개의 분류축이다. 표의 선점 여부는 대표적인 개념 모델을 기준으로 하며, 실제 정책과 구현에 따라 달라질 수 있다.
 
 **FCFS:** 긴 작업 뒤에 짧은 작업이 기다리는 Convoy Effect가 발생할 수 있다.
 

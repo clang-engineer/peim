@@ -8,7 +8,8 @@
 실행 모델과 CPU 배분
 ├─ ① 실행 단위 — 무엇이 실행되는가?
 │  ├─ Process → 주소 공간 / 자원 / PCB
-│  └─ Thread → 실행 흐름 / TCB / Stack / 실행 문맥
+│  ├─ Thread → 실행 흐름 / TCB / Stack / 실행 문맥
+│  └─ 다중 실행 → Multiprogramming / Multitasking / Multiprocessing / Multithreading
 ├─ ② 상태 전이 — 실행 상태는 어떻게 바뀌는가?
 │  └─ New / Ready / Running / Waiting / Terminated
 ├─ ③ CPU 배분 — 누구에게 CPU를 배정하는가?
@@ -30,9 +31,14 @@
 ├─ Process — 실행에 필요한 자원은 무엇인가?
 │  ├─ PCB → 관리 정보
 │  └─ 독립 가상주소 공간 / 파일 접근 정보 등
-└─ Thread — 무엇을 공유하고 독립적으로 유지하는가?
-   ├─ 공유 → Text / Data / Heap 등
-   └─ 독립 → TCB / 실행 문맥 / Stack
+├─ Thread — 무엇을 공유하고 독립적으로 유지하는가?
+│  ├─ 공유 → Text / Data / Heap 등
+│  └─ 독립 → TCB / 실행 문맥 / Stack
+└─ 다중 실행 — 여러 작업을 어떻게 처리하는가?
+   ├─ CPU 활용 → Multiprogramming / Multitasking
+   ├─ 실행 단위 → Multi Process / Multithreading
+   ├─ 하드웨어 자원 → Multiprocessing
+   └─ 실행 특성 → Concurrency / Parallelism
 ```
 
 ### Process
@@ -90,6 +96,35 @@ Process
 **동기화:** 프로세스 간 공유 메모리와 스레드 간 공유 데이터 모두 동시 수정 시 충돌할 수 있다. IPC와 동기화의 상세 원리는 동시성과 자원 공유 영역에서 다룬다.
 
 → [Thread 실행 모델 · User / Kernel Mapping](스레드-실행모델-User-Kernel-Mapping.md): 실제 스케줄링 단위와 User/Kernel Thread의 대응.
+
+### 다중 실행
+
+다중 실행 관련 용어는 CPU 활용 목적, 실행 단위, 하드웨어 자원이라는 서로 다른 관점에서 구분한다.
+
+| 개념 | 핵심 원리 | 목적·특성 |
+|---|---|---|
+| Multiprogramming (다중 프로그래밍) | 여러 프로그램을 메모리에 두고 I/O 대기 시 다른 작업 실행 | CPU 이용률 향상 |
+| Multitasking (멀티태스킹) | 여러 작업의 실행을 전환하며 진행 | 동시 실행·응답성 (대표적으로 시분할) |
+| Multi Process (다중 프로세스) | 독립된 여러 프로세스를 실행 | 자원 격리 |
+| Multithreading (멀티스레딩) | 한 프로세스에서 여러 스레드를 실행 | 자원 공유·실행 비용 절감 |
+| Multiprocessing (다중 처리) | 여러 CPU·코어를 활용 | 실제 병렬 실행 가능 |
+
+다중 프로세스(Multi Process)와 다중 처리(Multiprocessing)는 구분한다. 여러 프로세스나 스레드는 하나의 CPU 실행 자원에서도 번갈아 실행할 수 있다.
+
+```text
+동시성 (Concurrency)
+Core 1 : [A][B][A][B] → 시간
+
+병렬성 (Parallelism)
+Core 1 : [A][A][A][A] → 시간
+Core 2 : [B][B][B][B] → 시간
+```
+
+**동시성:** 여러 작업의 진행 구간이 겹치는 특성. 하나의 실행 자원에서도 스케줄링으로 구현할 수 있다.
+
+**병렬성:** 여러 작업이 실제 같은 시점에 수행되는 특성. 복수의 실행 자원이 필요하다.
+
+위 그림은 스레드 수준의 단순화된 예다. SMT 등으로 한 코어에서도 여러 스레드의 병렬 실행이 가능하다. 다중 실행에서 발생하는 공유 충돌과 자원 대기 문제는 동시성과 자원 공유 영역에서 다룬다.
 
 ## 2. 상태 전이
 

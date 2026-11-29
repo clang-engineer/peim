@@ -15,7 +15,7 @@
 │  ├─ 관리 범위 → 장기 / 중기 / 단기 스케줄러
 │  ├─ 선점 여부 → 선점 / 비선점
 │  ├─ 평가 기준 → 처리량 / 응답시간 / 공정성
-│  └─ 알고리즘 → 기본 정책 / 다중 큐 / 실시간
+│  └─ 알고리즘 → 기본 스케줄링 / 다중 큐 / 실시간
 └─ ④ 실행 전환 — 실행 주체와 권한은 어떻게 바뀌는가?
    ├─ 실행 주체 전환 → Dispatch / Context Switch
    └─ 실행 권한 전환 → Mode Switch
@@ -127,11 +127,10 @@ CPU 배분
 │  └─ 선점 / 비선점
 ├─ 평가 기준 — 무엇을 우선하는가?
 │  └─ 처리량 / 대기·반환·응답시간 / 공정성 / 마감시간
-└─ 알고리즘 — 어떤 기준으로 실행 대상을 선택하는가?
-   ├─ 순서·길이 → FCFS / SJF / SRTF
-   ├─ 시간·우선순위 → RR / Priority
-   ├─ 다중 큐 → MLQ / MLFQ
-   └─ 실시간 → RM / EDF
+└─ 알고리즘 — 어떻게 CPU를 배분하는가?
+   ├─ 기본 스케줄링 → FCFS / SJF / SRTF / RR / Priority
+   ├─ 다중 큐 스케줄링 → MLQ / MLFQ
+   └─ 실시간 스케줄링 → RM / EDF
 ```
 
 ### 관리 범위
@@ -177,15 +176,17 @@ Waiting → Ready는 I/O·이벤트 완료에 따른 상태 전이이며, 중기
 
 | 분류 | 알고리즘 | 선택 기준 |
 |---|---|---|
-| 순서·길이 | FCFS (First Come First Served) | 도착 순서 |
+| 기본 스케줄링 | FCFS (First Come First Served) | 도착 순서 |
 | | SJF (Shortest Job First) | 실행 시간이 짧은 작업 |
 | | SRTF (Shortest Remaining Time First) | 남은 시간이 짧은 작업 |
-| 시간·우선순위 | RR (Round Robin) | Time Quantum에 따른 순환 |
+| | RR (Round Robin) | Time Quantum에 따른 순환 |
 | | Priority | 우선순위 |
-| 다중 큐 | MLQ (Multi-Level Queue) | 작업별 고정 큐 |
+| 다중 큐 스케줄링 | MLQ (Multi-Level Queue) | 작업별 고정 큐 |
 | | MLFQ (Multi-Level Feedback Queue) | 실행 특성에 따른 큐 이동 |
-| 실시간 | RM (Rate Monotonic) | 반복 주기가 짧은 작업 우선 |
+| 실시간 스케줄링 | RM (Rate Monotonic) | 반복 주기가 짧은 작업 우선 |
 | | EDF (Earliest Deadline First) | 마감시간이 가까운 작업 우선 |
+
+기본 스케줄링·다중 큐·실시간은 학습을 위한 묶음이며 상호 배타적인 분류는 아니다. 다중 큐 내부에서 FCFS나 RR을 사용할 수 있고, 실시간 스케줄링에도 우선순위 기반 정책이 적용될 수 있다.
 
 FCFS·SJF는 대표적인 비선점형, RR·SRTF는 대표적인 선점형이다. SRTF는 SJF의 선점형 방식이며 Priority는 두 방식 모두 가능하다.
 

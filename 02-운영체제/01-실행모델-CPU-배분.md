@@ -32,7 +32,7 @@
 │  └─ 독립 가상주소 공간 / 파일 접근 정보 등
 └─ Thread — 무엇을 독립적으로 유지하는가?
    ├─ 공유 → Text / Data / Heap 등
-   └─ 독립 → TCB / Stack / PC·Register 값
+   └─ 독립 → TCB(관리 정보·실행 문맥) / Stack
 ```
 
 ### Process
@@ -53,11 +53,19 @@
 Process
 ├─ PCB
 ├─ 공유 주소 공간 → Text / Data / Heap
-├─ Thread A → TCB / Stack / 실행 문맥
-└─ Thread B → TCB / Stack / 실행 문맥
+├─ Thread A
+│  ├─ TCB → 관리 정보·실행 문맥 관리
+│  └─ Stack → 함수 호출 정보
+└─ Thread B
+   ├─ TCB → 관리 정보·실행 문맥 관리
+   └─ Stack → 함수 호출 정보
 ```
 
-**TCB(Thread Control Block):** 스레드 ID, 상태, 실행 문맥 등을 관리하는 자료구조. **실행 문맥(Context)**은 중단된 실행을 이어가기 위해 필요한 PC(다음 명령어 주소), Register 값, Stack Pointer 등의 상태 정보다. TCB와 문맥은 같은 개념이 아니며 실제 저장 위치는 OS 구현마다 다르다.
+**TCB(Thread Control Block):** 스레드 ID, 상태, 실행 문맥 등을 관리하는 자료구조.
+
+**실행 문맥(Context):** 중단된 실행을 이어가기 위해 필요한 PC(다음 명령어 주소), Register 값, SP(Stack Pointer, 스택의 현재 위치) 등의 상태 정보다. TCB 등을 통해 관리하며 실제 저장 위치는 OS 구현마다 다르다.
+
+**Stack:** 함수 호출 시 사용하는 지역 변수·반환 주소 등을 저장하는 별도 메모리 영역이다. TCB 내부에 Stack 전체가 들어가는 것은 아니며, SP는 Stack 자체가 아니라 그 위치를 가리키는 값이다. Context Switch 시에는 실행 문맥을 저장·복원하며 Stack 전체를 복사하지 않는다.
 
 스레드마다 PC·Register의 값은 독립적으로 보존되지만 CPU의 물리 레지스터나 TLB를 각각 소유한다는 뜻은 아니다.
 

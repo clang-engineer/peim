@@ -66,6 +66,8 @@ CPU (Central Processing Unit)
 
 ### 명령어 규격 — ISA와 CISC·RISC
 
+**어떤 명령어를 이해하는가?**
+
 ISA는 명령어의 형식과 의미를 정하는 규격이며, 전송 통로나 실행 단계 자체가 아니다.
 
 **ISA(Instruction Set Architecture)**는 소프트웨어가 CPU에 요청할 수 있는 명령어의 종류·형식·레지스터 사용 규칙 등을 정의하는 **소프트웨어와 하드웨어 사이의 인터페이스**다. CU는 ISA에 맞게 인출된 명령어를 해독하고 실행을 제어한다. 즉 **ISA는 규칙, CU는 그 규칙을 구현하는 하드웨어**다.
@@ -112,6 +114,8 @@ CPU ←─ 제어 버스 ─→ Memory  : 읽기·쓰기 요청, 상태 신호 �
 **대역폭(Bandwidth)**은 단위 시간에 전송할 수 있는 데이터 양, **지연시간(Latency)**은 요청부터 응답까지 걸리는 시간이다. 여러 장치가 공유 경로를 동시에 요구하는 **버스 경합(Contention)**은 대기와 **버스 병목(Bottleneck)**을 일으킬 수 있다. 실제 현대 시스템은 단일 공유 버스보다 복잡한 인터커넥트를 사용한다.
 
 ### 실행 과정
+
+**명령어를 어떻게 실행하는가?**
 
 ```text
 Fetch → Decode → Execute → 필요시 결과 기록
@@ -193,11 +197,12 @@ ILP(Instruction-Level Parallelism)는 한 명령어 흐름에서 여러 명령�
 
 ```text
 ILP
-├─ Pipeline → 실행 단계 중첩
-├─ Superscalar → 하드웨어가 복수 명령 발행·실행
-├─ VLIW (Very Long Instruction Word)
-│  → 컴파일러가 병렬 실행할 연산을 명령어에 구성
-└─ OoO (Out-of-Order Execution) → 준비된 명령을 먼저 실행
+├─ Pipeline — 실행 단계를 겹치면?
+├─ 복수 발행 — 병렬 실행 계획을 누가 결정하는가?
+│  ├─ Superscalar → 하드웨어
+│  └─ VLIW (Very Long Instruction Word) → 컴파일러
+└─ OoO (Out-of-Order Execution) — 실행 대기를 줄이려면?
+   → 준비된 명령을 먼저 실행
 ```
 
 Pipeline은 개별 명령어의 지연을 반드시 줄이는 것이 아니라 처리량을 높인다.
@@ -207,7 +212,7 @@ Pipeline은 개별 명령어의 지연을 반드시 줄이는 것이 아니라 �
 명령 2:         Fetch → Decode → Execute
 명령 3:                 Fetch → Decode → Execute
 
-Hazard — 단계 중첩의 제약
+Hazard — 단계 중첩에 문제가 생기면?
 ├─ 데이터 → 데이터 의존
 │  └─ Forwarding / Stall
 ├─ 제어 → 분기 결과 미확정
@@ -244,9 +249,9 @@ OoO → 실행 순서의 동적 조정 (발행 폭과 별개의 개선 축)
 
 ```text
 TLP (Thread-Level Parallelism)
-├─ SMT (Simultaneous Multithreading)
+├─ SMT (Simultaneous Multithreading) — 남는 실행 자원을 활용하면?
 │  └─ 한 코어의 실행 자원을 여러 스레드가 공유
-└─ Multicore
+└─ Multicore — 물리 코어를 늘리면?
    └─ 여러 코어에서 스레드를 병렬 실행
 ```
 
@@ -266,6 +271,8 @@ Pipeline의 단계 중첩 제약 → Hazard 대응
 위 연결은 문제 해결 관점이며 역사적 발전 순서나 필수 선후 관계가 아니다. SMT는 실행 자원 공유, Multicore는 물리 코어 확대이며 두 기술은 결합 가능하다.
 
 ### 성능 향상의 한계
+
+**코어를 늘려도 성능이 선형적으로 증가하지 않는 이유는?**
 
 병렬 실행을 확대해도 순차 실행 구간과 자원 제약이 남으므로 성능 향상에는 한계가 있다. 이 관계를 정량적으로 설명하는 **Amdahl 법칙**과 CPI·클록 주파수·명령어 수에 따른 실행 시간 평가는 [성능과 신뢰성 지도](04-성능-신뢰성.md)에서 다룬다.
 

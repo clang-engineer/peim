@@ -17,9 +17,8 @@
 │  ├─ 평가 기준 → 처리량 / 응답시간 / 공정성
 │  └─ 알고리즘 → 기본 정책 / 다중 큐 / 실시간
 └─ ④ 실행 전환 — 실행 주체와 권한은 어떻게 바뀌는가?
-   ├─ Dispatch → 제어권 전달
-   ├─ Context Switch → 실행 주체 교체
-   └─ Mode Switch → CPU 권한 모드 전환
+   ├─ 실행 주체 전환 → Dispatch / Context Switch
+   └─ 실행 권한 전환 → Mode Switch
 ```
 
 프로그램이 실행 주체가 되면 상태에 따라 CPU를 기다리거나 실행한다. 단기 스케줄러가 다음 작업을 선택하고 Dispatcher가 실행 제어권을 넘긴다.
@@ -206,19 +205,20 @@ FCFS·SJF는 대표적인 비선점형, RR·SRTF는 대표적인 선점형이다
 
 ```text
 실행 전환
-├─ Dispatch — 선택된 작업을 어떻게 실행시키는가?
-│  └─ Dispatcher → CPU 제어권 전달
-├─ Context Switch — 실행 주체를 어떻게 교체하는가?
-│  └─ 기존 문맥 저장 / 새 문맥 복원
-└─ Mode Switch — 실행 권한을 어떻게 전환하는가?
-   └─ User Mode / Kernel Mode
+├─ 실행 주체 전환 — 선택된 작업을 어떻게 실행시키는가?
+│  └─ Dispatch → CPU 제어권 전달
+│     └─ Context Switch (필요시) → 기존 문맥 저장 / 새 문맥 복원
+└─ 실행 권한 전환 — CPU의 권한 모드는 어떻게 바뀌는가?
+   └─ Mode Switch → User Mode / Kernel Mode
 ```
 
-### Dispatch
+### 실행 주체 전환
+
+#### Dispatch
 
 **단기 Scheduler**는 Ready 작업 중 다음 실행 대상을 선택하고, **Dispatcher**는 그 결정에 따라 CPU 제어권을 전달한다. 두 기능이 반드시 독립 프로세스로 존재하는 것은 아니다.
 
-### Context Switch
+#### Context Switch
 
 다른 실행 주체로 전환할 때 기존 문맥을 저장하고 새 문맥을 복원한다.
 
@@ -235,7 +235,9 @@ Task B 실행
 
 잦은 선점은 반응성과 공정성에 유리할 수 있지만 문맥 교환 비용을 늘린다.
 
-### Mode Switch
+### 실행 권한 전환
+
+**Mode Switch:** CPU의 권한 모드를 전환하는 동작이다.
 
 User Mode와 Kernel Mode는 CPU가 실행하는 코드의 권한 수준이다. Application은 보호된 자원에 접근할 때 System Call로 Kernel의 서비스를 요청한다.
 
@@ -250,6 +252,8 @@ Thread A의 사용자 코드 (User Mode)
 **권한 전환:** 사용자 프로그램에 커널 권한을 부여하는 것이 아니라 CPU가 권한 모드를 바꾸어 커널 코드를 실행한다.
 
 **실행 주체:** 같은 스레드의 요청을 처리할 수 있다. I/O 완료를 기다려야 한다면 다른 실행 주체로 Context Switch할 수도 있다.
+
+**Dispatch와의 관계:** Mode Switch는 Dispatcher 없이도 발생한다. Dispatcher가 사용자 작업에 제어권을 넘기는 과정에서 권한 모드 전환이 발생할 수도 있지만, Mode Switch 자체가 Dispatcher의 전용 기능은 아니다.
 
 | 구분 | Context Switch | Mode Switch |
 |---|---|---|

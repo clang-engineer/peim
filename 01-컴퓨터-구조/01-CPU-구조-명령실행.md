@@ -6,23 +6,24 @@
 
 ```text
 CPU — 명령 실행
-├─ ① 구성
+├─ ① 구성 — 무엇으로 구성되는가?
 │  ├─ CU / ALU
 │  └─ Register → 명령 흐름 / 메모리 접근 / 연산
-├─ ② 명령 실행
-│  ├─ 명령어 규격 → ISA / CISC·RISC
-│  ├─ 전달 → 시스템 버스
-│  ├─ 실행 과정 → Fetch / Decode / Execute · Major State
-│  └─ 접근 병목 → 폰노이만·하버드
-└─ ③ 성능 개선
+├─ ② 명령 실행 — 어떻게 실행하는가?
+│  ├─ 어떤 명령을 이해하는가? → ISA / CISC·RISC
+│  ├─ 어떻게 전달하는가? → 시스템 버스
+│  ├─ 어떻게 실행하는가? → Fetch / Decode / Execute · Major State
+│  └─ 접근 병목을 줄이려면? → 폰노이만·하버드
+└─ ③ 성능 개선 — 어떻게 빨라지는가?
    ├─ 명령어 수준 병렬성 (ILP)
-   │  ├─ 단계 중첩 → Pipeline / Hazard
-   │  ├─ 복수 발행 → Superscalar / VLIW
-   │  └─ 실행 순서 최적화 → OoO
+   │  ├─ 단계를 겹치면? → Pipeline
+   │  │  └─ 중첩에 문제가 생기면? → Hazard
+   │  ├─ 여러 명령을 발행하면? → Superscalar / VLIW
+   │  └─ 실행 대기를 줄이려면? → OoO
    ├─ 스레드 수준 병렬성 (TLP)
-   │  ├─ 자원 활용 → SMT
-   │  └─ 자원 확대 → Multicore
-   └─ 개선 한계 → Amdahl
+   │  ├─ 남는 자원을 활용하면? → SMT
+   │  └─ 코어를 늘리면? → Multicore
+   └─ 성능 향상의 한계는? → Amdahl
 ```
 
 세 가지는 구성·동작·성능이라는 관점이며, 실제 실행 단계의 순서가 아니다.

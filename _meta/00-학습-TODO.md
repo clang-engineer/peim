@@ -8,12 +8,12 @@
 
 ## 데이터베이스
 
-- [ ] Conflict Serializability 판정
+- [x] Conflict Serializability 판정 (원리 학습; 반복 계산은 후속 복습)
   - 무엇: Conflict의 순서를 이용해 Schedule이 어떤 Serial Schedule과 동등한지 판단하는 방법
   - 나온 이유: Transaction 동시성에서 Conflict와 Serializability의 관계를 학습하다 파생
   - 연결: Schedule / Serializability / 동시성 제어
 
-- [ ] 2PL 변형
+- [x] 2PL 변형 (기본 한계와 변형별 규칙 학습)
   - 무엇: Conservative / Strict / Rigorous 2PL
   - 나온 이유: 기본 2PL의 `Growing → Shrinking` 규칙을 학습하다 파생
   - 연결: Lock / Deadlock / Recoverability

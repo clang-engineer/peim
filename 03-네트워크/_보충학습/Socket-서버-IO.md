@@ -261,19 +261,19 @@ OS
 
 > **둘 다 Application Thread가 Socket API를 호출하고 OS가 자원의 준비 상태를 확인한다. 차이는 `accept()`는 연결을, `read()`는 데이터를 기다린다는 것이다.**
 
-이 원칙은 I/O Multiplexing에도 이어진다. Listening Socket 역시 감시 대상이 될 수 있다.
+이 원칙은 I/O Multiplexing에도 이어진다. Unix/Linux 관점에서는 Listening Socket 자체가 아니라 **Listening Socket을 가리키는 FD** 역시 감시 대상이 될 수 있다.
 
 ```text
-Listening Socket ─┐
-Connected A ──────┼→ select / poll / epoll
-Connected B ──────┘
-                        ↓
-               Listening Socket Ready
-                        ↓
-                     accept()
+FD 3: Listening Socket ─┐
+FD 4: Connected A ──────┼→ select / poll / epoll
+FD 5: Connected B ──────┘
+                              ↓
+                         FD 3 Ready
+                              ↓
+                  accept(FD 3) → 새 Connected FD
 ```
 
-즉 Multiplexing은 Connected Socket의 `read-ready`뿐 아니라 **Listening Socket에서 `accept()`할 연결이 준비된 상태**도 함께 다룰 수 있다.
+즉 Multiplexing은 Connected Socket FD의 `read-ready`뿐 아니라 **Listening Socket FD에서 `accept()`할 연결이 준비된 상태**도 함께 다룰 수 있다.
 
 ## 9. Blocking / Non-blocking은 호출 후의 행동 차이다
 
@@ -426,9 +426,9 @@ Socket이 많으면
 ├─ Socket별 Blocking I/O → 대기 Thread 증가 가능
 ├─ Non-blocking 반복 I/O → Busy Polling 가능
 └─ I/O Multiplexing
-     → 여러 Socket의 readiness를 하나의 대기 지점에서 기다림
+     → 여러 Socket FD의 readiness를 하나의 대기 지점에서 기다림
      → select / poll / epoll
      → 이후 Event Loop / Reactor 구조로 확장 가능
 ```
 
-> **정책은 Application / Runtime, 호출은 Application Thread, 실제 자원 관리는 OS. `listen()`은 입구를 준비하고, `accept()`는 완료된 연결을 Connected Socket으로 가져오며, `read()`는 그 Socket의 수신 데이터를 Application으로 가져온다. Blocking/Non-blocking은 I/O 호출 시 필요한 결과가 없을 때의 행동 차이고, I/O Multiplexing은 여러 Socket의 readiness를 하나의 대기 지점에서 함께 기다리는 구조다.**
+> **정책은 Application / Runtime, 호출은 Application Thread, 실제 자원 관리는 OS. `listen()`은 입구를 준비하고, `accept()`는 완료된 연결을 가리키는 새 Connected Socket FD를 반환하며, `read()`는 그 Socket의 수신 데이터를 Application으로 가져온다. Blocking/Non-blocking은 I/O 호출 시 필요한 결과가 없을 때의 행동 차이고, I/O Multiplexing은 여러 Socket FD의 readiness를 하나의 대기 지점에서 함께 기다리는 구조다.**

@@ -1,24 +1,24 @@
-# 저장 구조·데이터 접근·질의 처리·성능 개념지도
+# DBMS 내부 구조와 성능 개념지도
 
-실제 질의 흐름은 SQL → 질의 처리 → 데이터 접근이다. 이 지도는 실행전략의 선택 근거를 먼저 이해하도록 저장 구조 → 데이터 접근 → 질의 처리 → 성능 관리 순으로 구성한다.
+SQL 요청에서 실행전략 선택과 데이터 접근으로 이어지는 흐름을 따라 내부 구조를 이해한다. 저장 구조는 접근 대상이며, 성능 관리는 전체 과정의 비용을 개선한다.
 
 ## 0. 전체 구조
 
 ```text
-저장 구조·데이터 접근·질의 처리·성능
-├─ ① 저장 구조 — 데이터를 어떻게 배치하는가?
-│  ├─ 저장 계층 → File·Page·Record
-│  ├─ 파일 조직 → Heap·Sequential·Hash
-│  └─ 저장 레이아웃 → Row·Column
+DBMS 내부 구조와 성능
+├─ ① 질의 처리 — 요청을 어떻게 실행하는가?
+│  ├─ Parser / Preprocessor / Optimizer / Executor
+│  └─ Optimizer → 결정 대상(Access Path·Join Order·Algorithm) / 결정 방법(RBO·CBO)
 ├─ ② 데이터 접근 — 어떻게 읽고 접근 비용을 줄이는가?
 │  ├─ 접근 방법 → Table Scan / Index Scan / Hash 접근
 │  └─ 접근 최적화
 │     ├─ 인덱스 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
 │     ├─ 파티션 → Range·List·Hash·Composite / Pruning
 │     └─ 버퍼 관리 → Buffer Pool / Hit·Miss / Dirty Page·Flush / 교체
-├─ ③ 질의 처리 — 요청을 어떻게 실행하는가?
-│  ├─ Parser / Preprocessor / Optimizer / Executor
-│  └─ Optimizer → 결정 대상(Access Path·Join Order·Algorithm) / 결정 방법(RBO·CBO)
+├─ ③ 저장 구조 — 데이터를 어떻게 배치하는가?
+│  ├─ 저장 계층 → File·Page·Record
+│  ├─ 파일 조직 → Heap·Sequential·Hash
+│  └─ 저장 레이아웃 → Row·Column
 └─ ④ 성능 관리 — 처리 비용을 어떻게 개선하는가?
    └─ 측정 / 분석 / SQL·Schema·System Tuning / 검증
 ```
@@ -43,56 +43,80 @@ Storage 영역
 
 질의·저장 영역의 개념적 구성도이며, 실제 모듈 경계는 DBMS마다 다르다. 트랜잭션·회복은 별도 지도에서 다룬다.
 
-## 1. 저장 구조
+## 1. 질의 처리
 
 ```text
-저장 구조
-├─ 저장 계층 — 어떤 단위로 구성하는가?
-│  └─ File > Page > Record (대표적 페이지 기반 구조)
-├─ 파일 조직 — 레코드 위치를 어떻게 정하는가?
-│  └─ Heap / Sequential / Hash
-└─ 저장 레이아웃 — 어떤 값을 함께 저장하는가?
-   └─ Row Store / Column Store
+질의 처리
+├─ 질의 처리 과정 → 해석·검증 / 최적화 / 실행
+└─ Optimizer: 실행계획과 JOIN → 결정 대상 / 결정 방법
 ```
 
-**핵심:** 어떤 단위로 저장하는가, 어디에 저장하는가, 어떤 값들을 함께 저장하는가?
-
-**저장 계층:** 레코드는 개별 데이터의 저장 단위, 페이지는 대표적인 저장·버퍼 관리 단위, 파일은 영속 저장 단위다. 실제 구성은 엔진마다 다르다.
-
-**Heap:** 정렬 순서가 없어 삽입이 쉽다.
-
-**Sequential:** 키 순서로 배치하여 순차·범위 접근에 유리하다.
-
-**Hash:** 해시값으로 버킷을 정하므로 등가 검색에 유리하지만 범위 검색에는 부적합하다.
-
-키 30, 10, 40, 20의 배치 예시(페이지·빈 공간 관리 생략):
+### 질의 처리 과정
 
 ```text
-Heap       [30] [10] [40] [20]  (빈 공간)
-Sequential [10] [20] [30] [40]  (키 순서)
-Hash       Bucket 0: [30]       (Key % 3)
-           Bucket 1: [10] [40]
-           Bucket 2: [20]
+SQL
+ ↓
+Parser       → 구문 해석
+ ↓
+Preprocessor → 유효성 검증
+ ↓
+Optimizer    → 실행계획 결정
+ ↓ 실행계획
+Executor     → 실행계획 수행
+ ↕
+Storage 영역
 ```
 
-파일 조직은 레코드의 배치를, 인덱스는 탐색을 담당한다. Heap에도 B+Tree 인덱스를 추가할 수 있으며, 클러스터드 인덱스처럼 두 역할이 결합되기도 한다.
+**해석·검증:** Parser는 문법을, Preprocessor는 객체·컬럼 참조 등을 검사한다. 권한 확인·질의 변환의 위치는 DBMS마다 다르다.
 
-**저장 레이아웃:** 관계형 모델은 논리적 표현이고, Row/Column Store는 같은 테이블에도 적용할 수 있는 물리적 저장 방식이다.
+**논리·물리 계획:** 관계대수에 기반한 논리적 질의계획을 바탕으로 물리적 실행전략을 선택한다. Rewriting은 질의의 의미를 유지하며 표현을 변환한다.
+
+**실행:** Executor는 실행계획 연산자를 수행하며 저장 영역에서 데이터를 읽거나 변경한다.
+
+→ [쿼리 옵티마이저·통계·카디널리티·실행계획](쿼리-옵티마이저-통계-카디널리티-실행계획.md): 처리 단계와 실행계획 트리의 관계.
+
+### Optimizer: 실행계획과 JOIN
 
 ```text
-Row Store     [1, Kim, 30] [2, Lee, 40]
-Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
+Optimizer
+├─ 결정 대상 — 무엇을 결정하는가?
+│  ├─ Access Path → 읽는 방법
+│  ├─ Join Order → 결합 순서
+│  └─ Join Algorithm → 결합 방식
+│     └─ Nested Loop / Hash / Sort Merge
+└─ 결정 방법 — 어떻게 결정하는가?
+   ├─ RBO → 규칙 기반
+   └─ CBO → 비용 기반
+      └─ Statistics / Selectivity / Cardinality / Cost
 ```
 
-| 구분 | Row Store | Column Store |
-|---|---|---|
-| 유리 | 개별 행 조회·변경 | 일부 열 대량 조회·집계, 압축 |
-| 비용 | 일부 열 조회 시 불필요한 값도 읽을 수 있음 | 전체 행 재구성·개별 변경 비용 |
-| 대표 용도 | OLTP | OLAP |
+**핵심:** 무엇을 결정하고, 어떤 근거로 결정하는가?
 
-실제 성능은 워크로드와 엔진 구현에 따라 달라진다.
+**선택 기준:** RBO(Rule-Based Optimizer)는 정해진 규칙을, CBO(Cost-Based Optimizer)는 통계 기반 비용 추정을 활용한다. 선택도(Selectivity)는 조건을 만족하는 비율, 카디널리티(Cardinality)는 여기서 예상 행 수를 뜻한다.
+
+```text
+Statistics → Selectivity / Cardinality 추정
+                       ↓
+        가능한 실행전략의 Cost 비교
+                       ↓
+                  Execution Plan
+```
+
+**추정 오차:** 통계 노후화·컬럼 상관관계로 예상 행 수가 부정확하면 실행전략 선택이 달라질 수 있다.
+
+**JOIN 방식:**
+
+- Nested Loop: 외부 입력마다 내부 입력을 탐색한다. 작은 외부 입력과 효율적인 내부 접근에 유리할 수 있다.
+- Hash Join: 해시 테이블을 구축·탐색하며 등가 조건에 활용한다.
+- Sort Merge Join: 정렬된 입력을 병합하며 정렬 비용을 고려한다.
+
+논리적 JOIN 종류(Inner/Outer 등)와 실행 알고리즘은 다른 분류다.
+
+→ [질의 최적화와 JOIN 실행전략](질의최적화와-JOIN-실행전략.md): 결합 순서와 알고리즘 선택 기준.
 
 ## 2. 데이터 접근
+
+Executor는 선택된 실행계획에 따라 저장 영역에 데이터 접근을 요청한다.
 
 ```text
 데이터 접근
@@ -192,76 +216,56 @@ Executor → 데이터 접근 요청
 
 **관리:** Dirty Page는 변경 후 아직 영속화되지 않은 페이지다. 공간이 부족하면 교체 정책에 따라 페이지를 내보내고, 변경분은 회복 규칙에 맞게 Flush한다. OS 페이지 캐시 활용 방식은 엔진마다 다르다.
 
-## 3. 질의 처리
+## 3. 저장 구조
+
+데이터 접근의 대상인 레코드와 페이지가 어떻게 배치되는지 살펴본다.
 
 ```text
-질의 처리
-├─ 질의 처리 과정 → 해석·검증 / 최적화 / 실행
-└─ Optimizer: 실행계획과 JOIN → 결정 대상 / 결정 방법
+저장 구조
+├─ 저장 계층 — 어떤 단위로 구성하는가?
+│  └─ File > Page > Record (대표적 페이지 기반 구조)
+├─ 파일 조직 — 레코드 위치를 어떻게 정하는가?
+│  └─ Heap / Sequential / Hash
+└─ 저장 레이아웃 — 어떤 값을 함께 저장하는가?
+   └─ Row Store / Column Store
 ```
 
-### 질의 처리 과정
+**핵심:** 어떤 단위로 저장하는가, 어디에 저장하는가, 어떤 값들을 함께 저장하는가?
+
+**저장 계층:** 레코드는 개별 데이터의 저장 단위, 페이지는 대표적인 저장·버퍼 관리 단위, 파일은 영속 저장 단위다. 실제 구성은 엔진마다 다르다.
+
+**Heap:** 정렬 순서가 없어 삽입이 쉽다.
+
+**Sequential:** 키 순서로 배치하여 순차·범위 접근에 유리하다.
+
+**Hash:** 해시값으로 버킷을 정하므로 등가 검색에 유리하지만 범위 검색에는 부적합하다.
+
+키 30, 10, 40, 20의 배치 예시(페이지·빈 공간 관리 생략):
 
 ```text
-SQL
- ↓
-Parser       → 구문 해석
- ↓
-Preprocessor → 유효성 검증
- ↓
-Optimizer    → 실행계획 결정
- ↓ 실행계획
-Executor     → 실행계획 수행
- ↕
-Storage 영역
+Heap       [30] [10] [40] [20]  (빈 공간)
+Sequential [10] [20] [30] [40]  (키 순서)
+Hash       Bucket 0: [30]       (Key % 3)
+           Bucket 1: [10] [40]
+           Bucket 2: [20]
 ```
 
-**해석·검증:** Parser는 문법을, Preprocessor는 객체·컬럼 참조 등을 검사한다. 권한 확인·질의 변환의 위치는 DBMS마다 다르다.
+파일 조직은 레코드의 배치를, 인덱스는 탐색을 담당한다. Heap에도 B+Tree 인덱스를 추가할 수 있으며, 클러스터드 인덱스처럼 두 역할이 결합되기도 한다.
 
-**논리·물리 계획:** 관계대수에 기반한 논리적 질의계획을 바탕으로 물리적 실행전략을 선택한다. Rewriting은 질의의 의미를 유지하며 표현을 변환한다.
-
-**실행:** Executor는 실행계획 연산자를 수행하며 저장 영역에서 데이터를 읽거나 변경한다.
-
-→ [쿼리 옵티마이저·통계·카디널리티·실행계획](쿼리-옵티마이저-통계-카디널리티-실행계획.md): 처리 단계와 실행계획 트리의 관계.
-
-### Optimizer: 실행계획과 JOIN
+**저장 레이아웃:** 관계형 모델은 논리적 표현이고, Row/Column Store는 같은 테이블에도 적용할 수 있는 물리적 저장 방식이다.
 
 ```text
-Optimizer
-├─ 결정 대상 — 무엇을 결정하는가?
-│  ├─ Access Path → 읽는 방법
-│  ├─ Join Order → 결합 순서
-│  └─ Join Algorithm → 결합 방식
-│     └─ Nested Loop / Hash / Sort Merge
-└─ 결정 방법 — 어떻게 결정하는가?
-   ├─ RBO → 규칙 기반
-   └─ CBO → 비용 기반
-      └─ Statistics / Selectivity / Cardinality / Cost
+Row Store     [1, Kim, 30] [2, Lee, 40]
+Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
 ```
 
-**핵심:** 무엇을 결정하고, 어떤 근거로 결정하는가?
+| 구분 | Row Store | Column Store |
+|---|---|---|
+| 유리 | 개별 행 조회·변경 | 일부 열 대량 조회·집계, 압축 |
+| 비용 | 일부 열 조회 시 불필요한 값도 읽을 수 있음 | 전체 행 재구성·개별 변경 비용 |
+| 대표 용도 | OLTP | OLAP |
 
-**선택 기준:** RBO(Rule-Based Optimizer)는 정해진 규칙을, CBO(Cost-Based Optimizer)는 통계 기반 비용 추정을 활용한다. 선택도(Selectivity)는 조건을 만족하는 비율, 카디널리티(Cardinality)는 여기서 예상 행 수를 뜻한다.
-
-```text
-Statistics → Selectivity / Cardinality 추정
-                       ↓
-        가능한 실행전략의 Cost 비교
-                       ↓
-                  Execution Plan
-```
-
-**추정 오차:** 통계 노후화·컬럼 상관관계로 예상 행 수가 부정확하면 실행전략 선택이 달라질 수 있다.
-
-**JOIN 방식:**
-
-- Nested Loop: 외부 입력마다 내부 입력을 탐색한다. 작은 외부 입력과 효율적인 내부 접근에 유리할 수 있다.
-- Hash Join: 해시 테이블을 구축·탐색하며 등가 조건에 활용한다.
-- Sort Merge Join: 정렬된 입력을 병합하며 정렬 비용을 고려한다.
-
-논리적 JOIN 종류(Inner/Outer 등)와 실행 알고리즘은 다른 분류다.
-
-→ [질의 최적화와 JOIN 실행전략](질의최적화와-JOIN-실행전략.md): 결합 순서와 알고리즘 선택 기준.
+실제 성능은 워크로드와 엔진 구현에 따라 달라진다.
 
 ## 4. 성능 관리
 

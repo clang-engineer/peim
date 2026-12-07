@@ -11,10 +11,9 @@ DBMS 내부 구조와 성능
 │  └─ Optimizer → 결정 대상(Access Path·Join Order·Algorithm) / 결정 방법(RBO·CBO)
 ├─ ② 데이터 접근 — 어떻게 읽고 접근 비용을 줄이는가?
 │  ├─ 접근 방법 → Table Scan / Index Scan / Hash 접근
-│  └─ 접근 최적화
-│     ├─ 인덱스 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
-│     ├─ 파티션 → Range·List·Hash·Composite / Pruning
-│     └─ 버퍼 관리 → Buffer Pool / Hit·Miss / Dirty Page·Flush / 교체
+│  ├─ 인덱스 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
+│  ├─ 파티션 → Range·List·Hash·Composite / Pruning
+│  └─ 버퍼 관리 → Buffer Pool / Hit·Miss / Dirty Page·Flush / 교체
 ├─ ③ 저장 구조 — 데이터를 어떻게 배치하는가?
 │  ├─ 저장 계층 → File·Page·Record
 │  ├─ 파일 조직 → Heap·Sequential·Hash
@@ -31,7 +30,7 @@ SQL
 Query Engine
 ├─ Parser / Preprocessor
 ├─ Optimizer ← 통계 / Index / Partition 정보
-└─ Executor ← 실행계획
+└─ Executor → 실행계획의 연산 수행
        ↕ 데이터 접근
 Storage 영역
 ├─ Index Manager → 인덱스 관리
@@ -44,6 +43,8 @@ Storage 영역
 질의·저장 영역의 개념적 구성도이며, 실제 모듈 경계는 DBMS마다 다르다. 트랜잭션·회복은 별도 지도에서 다룬다.
 
 ## 1. 질의 처리
+
+SQL은 원하는 결과를 기술하므로 DBMS가 실행 방법을 결정해야 한다.
 
 ```text
 질의 처리
@@ -120,19 +121,19 @@ Statistics → Selectivity / Cardinality 추정
 
 ## 2. 데이터 접근
 
-Executor는 선택된 실행계획에 따라 저장 영역에 데이터 접근을 요청한다.
+Executor는 실행계획에 따라 접근 연산을 수행한다. 여기서는 그 연산의 원리와 탐색·접근 범위·I/O 비용을 줄이는 기술을 다룬다.
 
 ```text
 데이터 접근
 ├─ 접근 방법 — 어떻게 읽는가?
-│  └─ Access Path → Table Scan / Index Scan / Hash 접근
-└─ 접근 최적화 — 어떻게 비용을 줄이는가?
-   ├─ 인덱스 → 탐색 비용 감소
-   ├─ 파티션 → Pruning으로 접근 범위 축소
-   └─ 버퍼 관리 → 메모리 재사용으로 I/O 감소
+│  └─ Table Scan / Index Scan / Hash 접근
+├─ 인덱스 — 어떻게 빠르게 찾는가?
+│  └─ 탐색 구조 / 클러스터링 / 밀도
+├─ 파티션 — 어떻게 범위를 줄이는가?
+│  └─ 분할 기준 / Pruning
+└─ 버퍼 관리 — 어떻게 I/O를 줄이는가?
+   └─ Buffer Pool / 페이지 관리
 ```
-
-**핵심:** 어떻게 읽는가, 어떻게 효율적으로 읽는가?
 
 ```text
 Optimizer → 접근 경로 선택 / 가능한 파티션 제외
@@ -152,11 +153,7 @@ Buffer Manager
 
 **Hash 접근(지원하는 엔진):** 검색 키의 해시값으로 버킷을 찾아 등가 검색을 수행한다.
 
-### 접근 최적화
-
-탐색할 위치를 빠르게 찾고, 읽을 범위를 줄이며, 저장장치 접근을 줄이는 것이 핵심이다. 접근 방법과 최적화는 상호 배타적인 분류가 아니다.
-
-#### 인덱스
+### 인덱스
 
 전체 데이터를 순회하는 비용을 줄이기 위해 검색 키와 데이터 위치를 연결하는 탐색 구조를 사용한다.
 
@@ -177,7 +174,7 @@ Index
 
 → [B-Tree·Clustered·Nonclustered 인덱스](BTree-클러스터드-넌클러스터드-인덱스.md): Leaf, 실제 Row 조직, Locator의 관계.
 
-#### 파티션
+### 파티션
 
 큰 테이블을 미리 분할하면 조회 조건에 따라 불필요한 접근 범위를 제외할 수 있다.
 
@@ -203,7 +200,7 @@ Index
 
 → [테이블 파티셔닝과 파티션 프루닝](테이블-파티셔닝과-파티션-프루닝.md): 분할 기준과 실행계획에서 접근 범위가 줄어드는 조건.
 
-#### 버퍼 관리
+### 버퍼 관리
 
 저장장치 I/O를 줄이기 위해 페이지를 메모리에 캐시하고 재사용한다.
 
@@ -223,7 +220,7 @@ Buffer Manager
 
 ## 3. 저장 구조
 
-버퍼가 관리하는 페이지와 그 안의 레코드는 저장 구조에 따라 배치된다.
+접근 비용은 데이터의 물리적 배치에도 영향을 받는다. 페이지와 레코드의 구성·배치를 살펴본다.
 
 ```text
 저장 구조
@@ -277,6 +274,8 @@ Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
 실제 성능은 워크로드와 엔진 구현에 따라 달라진다.
 
 ## 4. 성능 관리
+
+질의 처리·데이터 접근·저장 구조에서 발생하는 병목을 측정하고 개선한다.
 
 ```text
 성능 관리

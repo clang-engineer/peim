@@ -9,7 +9,7 @@ DBMS 내부 구조와 성능
 ├─ ① 질의 처리 — 요청을 어떻게 실행하는가?
 │  ├─ Parser / Preprocessor / Optimizer / Executor
 │  └─ Optimizer → 결정 대상(Access Path·Join Order·Algorithm) / 결정 방법(RBO·CBO)
-├─ ② 데이터 접근 — 어떻게 읽고 접근 비용을 줄이는가?
+├─ ② 데이터 접근과 최적화 — 어떻게 읽고 접근 비용을 줄이는가?
 │  ├─ 접근 방법 → Table Scan / Index Scan / Hash 접근
 │  ├─ 인덱스 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
 │  ├─ 파티션 → Range·List·Hash·Composite / Pruning
@@ -93,7 +93,7 @@ Optimizer
 
 **핵심:** 무엇을 결정하고, 어떤 근거로 결정하는가?
 
-**Access Path:** 조건과 데이터 분포에 따라 Table Scan, Index Scan 등의 접근 경로를 선택한다. 동작 원리는 ② 데이터 접근에서 다룬다.
+**Access Path:** 조건과 데이터 분포에 따라 Table Scan, Index Scan 등의 접근 경로를 선택한다. 동작 원리는 ② 데이터 접근과 최적화에서 다룬다.
 
 **Join Order:** 여러 테이블의 결합 순서에 따라 중간 결과의 크기와 처리 비용이 달라진다.
 
@@ -119,12 +119,12 @@ Statistics → Selectivity / Cardinality 추정
 
 → [질의 최적화와 JOIN 실행전략](질의최적화와-JOIN-실행전략.md): 결합 순서와 알고리즘 선택 기준.
 
-## 2. 데이터 접근
+## 2. 데이터 접근과 최적화
 
 Executor는 실행계획에 따라 접근 연산을 수행한다. 접근 방법은 읽는 방식을, 인덱스·파티션·버퍼 관리는 각각 탐색 비용·접근 범위·저장장치 I/O를 줄이는 수단을 다룬다.
 
 ```text
-데이터 접근
+데이터 접근과 최적화
 ├─ 접근 방법 — 어떻게 읽는가?
 │  └─ Table Scan / Index Scan / Hash 접근
 ├─ 인덱스 — 어떻게 빠르게 찾는가?

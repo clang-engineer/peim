@@ -1,6 +1,6 @@
 # VPN — 공용망 위의 논리적 사설 연결
 
-## 0. 주제 개념지도
+## 0. 전체 구조
 
 ```text
 VPN — 공유망 위의 논리적 사설 연결
@@ -28,6 +28,14 @@ VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 �
 ```
 
 ## 2. 공유망 위에서 어떻게 사설 연결을 만드는가?
+
+```text
+사설 연결
+├─ 터널링 → 캡슐화·복원
+└─ 전달 대상
+   ├─ L2 VPN → 프레임 / 가상 링크
+   └─ L3 VPN → IP 패킷 / 라우팅
+```
 
 터널링은 원래 프레임이나 패킷을 다른 전달 형식으로 캡슐화해 공유망을 통과시키는 방식이다.
 
@@ -70,6 +78,17 @@ MPLS(Multiprotocol Label Switching)는 레이블 기반 전달 기술로 L2 VPN(
 L2TPv2는 PPP(Point-to-Point Protocol) 프레임을, L2TPv3는 이더넷 등 다양한 L2 연결을 운반한다. 따라서 L2TP 기반 원격 접속이 항상 LAN 확장을 의미하지는 않는다.
 
 ## 3. 터널링만으로 안전한가? — 구현 기술과 IPsec
+
+```text
+구현·보호
+├─ 대표 구현 기술과 관계
+│  ├─ PPP 터널링 → PPTP / L2F / L2TP
+│  ├─ IP 계층 보호 → IPsec (L2TP와 결합 가능)
+│  ├─ TLS 기반 → SSTP / OpenVPN
+│  └─ 암호화 IP 터널 → WireGuard
+├─ IPsec의 핵심 구성 → AH·ESP / 보호 모드 / IKE
+└─ 적용과 한계 → MTU / 처리 부담 / 키 관리
+```
 
 전달 대상과 별개로 터널을 구현하고 보호할 기술을 선택한다.
 
@@ -122,6 +141,16 @@ SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집�
 
 ## 4. 누구와 누구를 연결하는가?
 
+```text
+연결 구성
+├─ 연결 대상
+│  ├─ Remote Access → 사용자 ↔ 조직망
+│  └─ Site-to-Site → 망 ↔ 망
+└─ 연결 형태
+   ├─ Hub-and-Spoke → 중앙 허브 경유
+   └─ Mesh → 피어 간 직접 연결 지향
+```
+
 | 구분 | Remote Access | Site-to-Site |
 |---|---|---|
 | 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
@@ -137,6 +166,13 @@ Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
 Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
 
 ## 5. 실제 트래픽은 어떻게 전달되는가?
+
+```text
+트래픽 전달
+├─ 경로 선택 → 라우팅 / Full·Split Tunnel
+├─ SSH 터널링과 VPN의 경계 → 연결 전달 / 망 연결
+└─ 연결과 접근 권한 → VPN 인증 / 망 정책 / 서비스 인증·인가
+```
 
 대표적인 L3 클라이언트 VPN은 OS에 가상 인터페이스를 만들고 라우팅 정책으로 전달 범위를 결정한다.
 

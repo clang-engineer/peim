@@ -1,5 +1,23 @@
 # Socket과 서버 I/O
 
+## 0. 주제 개념지도
+
+```text
+├─ ① 실행 주체 → Application / Thread / OS
+├─ ② Socket API / Socket / Thread
+├─ ③ TCP Client / Server
+├─ ④ listen / accept
+├─ ⑤ accept 동작
+├─ ⑥ 대기 스레드 / 연결 대기열
+├─ ⑦ read 동작
+├─ ⑧ 공통 I/O 원리
+├─ ⑨ Blocking / Non-blocking
+├─ ⑩ 다중 연결의 대기 문제
+├─ ⑪ I/O Multiplexing
+├─ ⑫ select / poll / epoll
+└─ ⑬ Application Protocol
+```
+
 > 이 문서는 정보관리기술사 직접 출제 Topic 자체를 정리한 문서라기보다, 네트워크 개념지도를 이해하는 과정에서 생긴 **Socket · Thread · OS · Blocking · I/O Multiplexing의 이해 빈틈을 메우기 위한 보충학습 문서**다.
 >
 > 핵심은 **Application이 Network 자원을 직접 관리하지 않는다는 것**이다. OS가 TCP 연결·Socket·Buffer·실제 송수신을 관리하고, Application Thread는 Socket API로 자기 OS에 필요한 작업을 요청한다.
@@ -390,45 +408,3 @@ WebSocket
 ```
 
 HTTP/3은 대표적으로 `HTTP/3 → QUIC → UDP → Socket` 구조를 사용하므로 `HTTP = 항상 TCP`도 아니다.
-
-## 14. 한 번에 다시 떠올리기
-
-```text
-Application / Runtime
-= 구조 · Thread 정책 결정
-        ↓
-Application Thread
-= Socket API 호출
-        ↓
-OS
-= TCP 연결 · Socket · Buffer · Network I/O 관리
-
-Server 시작
-socket → bind → listen → accept
-                         ↓
-                Connected Socket 획득
-                         ↓
-                  최초 read()
-                         ↓
-                   read / send
-                         ↓
-                      close
-
-accept = 완료된 연결을 OS에서 가져옴
-read   = 수신 데이터를 OS에서 가져옴
-send   = 보낼 데이터를 자기 OS에 넘김
-
-accept() / read() 시 필요한 대상이 없으면
-├─ Blocking     → 호출한 Thread 대기
-└─ Non-blocking → 즉시 반환
-
-Socket이 많으면
-├─ Socket별 Blocking I/O → 대기 Thread 증가 가능
-├─ Non-blocking 반복 I/O → Busy Polling 가능
-└─ I/O Multiplexing
-     → 여러 Socket FD의 readiness를 하나의 대기 지점에서 기다림
-     → select / poll / epoll
-     → 이후 Event Loop / Reactor 구조로 확장 가능
-```
-
-> **정책은 Application / Runtime, 호출은 Application Thread, 실제 자원 관리는 OS. `listen()`은 입구를 준비하고, `accept()`는 완료된 연결을 가리키는 새 Connected Socket FD를 반환하며, `read()`는 그 Socket의 수신 데이터를 Application으로 가져온다. Blocking/Non-blocking은 I/O 호출 시 필요한 결과가 없을 때의 행동 차이고, I/O Multiplexing은 여러 Socket FD의 readiness를 하나의 대기 지점에서 함께 기다리는 구조다.**

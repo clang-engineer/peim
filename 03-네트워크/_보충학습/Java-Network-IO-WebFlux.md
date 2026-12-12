@@ -1,5 +1,19 @@
 # Java Network I/O에서 Spring WebFlux까지
 
+## 0. 주제 개념지도
+
+```text
+├─ ① 전체 구조 → I/O와 Reactive 흐름
+├─ ② Java NIO
+├─ ③ Netty
+├─ ④ 관심사 전환
+├─ ⑤ Reactive Programming
+├─ ⑥ Reactive Streams
+├─ ⑦ Project Reactor
+├─ ⑧ Spring WebFlux
+└─ ⑨ 전체 실행 관계
+```
+
 > 이 문서는 **Java NIO·Netty의 Network I/O 실행 축**과 **Reactive Streams·Project Reactor의 데이터 흐름 축**이 Spring WebFlux에서 어떻게 만나는지 자체적으로 설명하는 보충학습 문서다. 운영체제의 [I/O Multiplexing 원리](../../02-운영체제/IO-Multiplexing-EventLoop-Reactor.md)는 선택적 배경 참고다.
 >
 > 각 기술의 사용법이나 API 암기가 목적이 아니다. **왜 등장했는가 → 무엇을 해결하는가 → 어떻게 해결하는가 → 핵심 특징과 장단점·Trade-off → 앞뒤 기술과 무엇이 다른가**를 중심으로, WebFlux 실무 코드의 실행 원리를 아래 계층부터 복원하는 것을 목표로 한다.
@@ -446,33 +460,3 @@ Application Service
 ```
 
 이 그림은 각 구현이 항상 정확히 이 순서의 단일 호출 Stack으로 연결된다는 뜻이 아니다. **Network I/O 실행 축과 WebFlux Application 처리 축이 어떤 계층에서 연결되는지 보여주는 개념적 구조**다.
-
-## 10. 기억 흐름
-
-```text
-OS I/O Multiplexing
-= 여러 I/O의 readiness를 효율적으로 기다림
-        ↓
-Java NIO
-= OS별 저수준 I/O를 Java API로 추상화
-        ↓
-Netty
-= EventLoop · Channel · Handler 구조로 Network Server 실행 구조를 Framework화
-
-별도 관심사
-Reactive Programming
-= 비동기 데이터 흐름을 표현
-        ↓
-Reactive Streams
-= Publisher / Subscriber / Subscription + Backpressure 규약
-        ↓
-Project Reactor
-= Reactive Streams 기반 Java Library
-
-두 축이 합류
-        ↓
-Spring WebFlux
-= Reactive Web Framework
-```
-
-> **WebFlux를 단순히 “Non-blocking 서버”라고만 외우지 않고, 아래에는 Netty/Java NIO/OS I/O가 있고 위에는 Reactive Streams/Project Reactor의 데이터 흐름 모델이 합류한다는 구조로 이해한다.**

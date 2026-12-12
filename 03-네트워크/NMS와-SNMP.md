@@ -1,32 +1,22 @@
 # NMS와 SNMP
 
-## 이 문서의 위치
-
-이 문서는 Network의 데이터 전달 자체가 아니라, **구성된 Network 장비와 상태를 어떻게 중앙에서 관측·관리할 것인가**라는 운영 축을 다룬다.
+## 0. 주제 개념지도
 
 ```text
-Network 구성·전달
-VLAN / IP / Routing / TCP
-        ↓
-운영 단계에서 생기는 질문
-"장비가 정상인가? 어디에 장애가 났나?"
-        ↓
-현재 문서
-NMS / SNMP
+├─ ① 중앙 관리 → NMS
+├─ ② 관리 통신 → SNMP
+├─ ③ 구성 → Manager / Agent / MIB / OID
+├─ ④ 수집 → Polling / Trap
+├─ ⑤ 수집 방식의 선택
+├─ ⑥ 관리 범위 → 공유기
+├─ ⑦ 관측 도구와 차이
+├─ ⑧ NMS / Grafana 비교
+├─ ⑨ 관리 기능
+├─ ⑩ 클라우드 관리
+└─ ⑪ Observability 관계
 ```
 
-NMS(Network Management System, 여러 Network 장비의 상태·성능·장애·구성을 중앙에서 관리하는 시스템)와 SNMP(Simple Network Management Protocol, 관리 시스템과 장비가 관리 정보를 주고받는 대표 Protocol)를 같은 개념으로 보지 않는 것이 출발점이다.
-
-## 이 문서에서 되짚을 질문
-
-- 사람은 NMS 전체 흐름의 어디에 개입하는가?
-- Agent가 상태를 먼저 보내는 편이 효율적인데 왜 Manager가 계속 묻는가?
-- NMS는 Web Server이고 장비 Agent가 접속하는 구조인가?
-- Polling과 Trap 중 하나만 사용하면 안 되는가?
-- Grafana도 CPU·Memory·Network를 보여주는데 왜 NMS가 필요한가?
-- 공유기 관리 화면도 NMS라고 할 수 있는가?
-
-## NMS를 먼저 '사람이 쓰는 방식'으로 이해하기
+## 1. NMS를 먼저 '사람이 쓰는 방식'으로 이해하기
 
 NMS는 여러 네트워크 장비의 상태·성능·장애·구성을 중앙에서 통합 관리하는 시스템이다. 단순히 OS 내부에서 CPU·Memory를 보는 Process가 아니다.
 
@@ -51,7 +41,7 @@ Router / Switch / Firewall / Server
 
 예를 들어 NMS가 Memory 90% 초과를 감지하면 운영자는 NMS 그래프에서 추세를 확인하고, 필요하면 Server에 SSH 접속해 `top`, `free`, `jcmd` 같은 도구로 원인을 더 깊게 본다. 즉 **NMS는 자동 관제하고, 사람은 판단과 조치에 개입한다.**
 
-## NMS와 SNMP의 관계
+## 2. NMS와 SNMP의 관계
 
 SNMP는 NMS Manager와 장비의 Agent가 관리 정보를 주고받는 대표 프로토콜이다.
 
@@ -76,7 +66,7 @@ NMS
 > **NMS = Network 장비를 중앙 관리하는 시스템**  
 > **SNMP = NMS가 장비와 관리 정보를 주고받을 때 사용할 수 있는 대표 Protocol**
 
-## Manager · Agent · MIB · OID
+## 3. Manager · Agent · MIB · OID
 
 SNMP 구조를 이해할 때 네 용어의 역할을 분리한다.
 
@@ -108,7 +98,7 @@ SNMP는 NMS가 장비에 SSH 접속해서 `show cpu` 같은 CLI 명령을 실행
 > **CLI = 사람이 장비 명령을 실행하는 인터페이스**  
 > **SNMP = 프로그램끼리 관리 객체를 조회·제어하는 Protocol**
 
-## Polling과 Trap
+## 4. Polling과 Trap
 
 ### Polling
 
@@ -162,7 +152,7 @@ NMS ←── Trap / Inform ── Agent
 > **정상 상태와 추세 = Polling(Pull)**  
 > **즉시 알려야 할 Event = Trap·Inform(Push)**
 
-## 왜 Agent가 항상 먼저 보내지 않는가
+## 5. 왜 Agent가 항상 먼저 보내지 않는가
 
 Agent Push만 사용하면 많은 장비가 동시에 전송해 NMS가 폭주할 수 있고, 장비마다 전송 주기와 기준이 달라 일관된 수집이 어렵다. 또한 Agent 장애나 Network 단절 시 아무 메시지가 오지 않는 상태와 정상 상태를 구분하기 어렵다.
 
@@ -174,7 +164,7 @@ Push가 나쁜 방식이라는 뜻은 아니다. 최근 Streaming Telemetry처�
 
 Prometheus도 Exporter가 Metric을 계속 밀어 넣는 방식보다 Prometheus가 `/metrics`를 주기적으로 Scrape하는 Pull 방식을 기본으로 사용한다는 점에서 비슷한 철학을 볼 수 있다.
 
-## 공유기 관리자 페이지도 NMS인가
+## 6. 공유기 관리자 페이지도 NMS인가
 
 공유기 관리 화면도 WAN/LAN, DHCP, NAT, Wi-Fi 상태를 보여주므로 관리 시스템처럼 보인다. 하지만 보통은 **장비 한 대를 관리하는 Device Management UI**에 가깝다.
 
@@ -188,7 +178,7 @@ NMS
 
 반면 여러 Router·Switch·AP(Access Point, 무선 단말을 유선 Network와 연결하는 장치)를 중앙 Controller에서 관리하는 제품은 NMS에 가까운 성격을 가진다.
 
-## Grafana도 다 보여주는데 NMS가 왜 필요한가
+## 7. Grafana도 다 보여주는데 NMS가 왜 필요한가
 
 이 질문이 NMS의 성격을 이해하는 핵심이다.
 
@@ -252,7 +242,7 @@ Prometheus / Elasticsearch
 Metric / Log 시각화
 ```
 
-## NMS와 Grafana 비교
+## 8. NMS와 Grafana 비교
 
 | 구분 | NMS | Grafana |
 |---|---|---|
@@ -269,7 +259,7 @@ Metric / Log 시각화
 
 둘은 반드시 경쟁 관계가 아니다. Network 장비는 NMS로 관리하고, Server·Application Metric은 Prometheus/Grafana로 관측하는 식으로 함께 사용할 수 있다.
 
-## NMS만의 강점
+## 9. NMS만의 강점
 
 ### 장비·Interface·Port 중심 관리
 
@@ -299,13 +289,13 @@ Interface Down, Link 장애, 장비 응답 없음, Traffic 이상, CPU·Memory �
 
 > **NMS의 강점은 예쁜 그래프가 아니라 Network 장비를 '관리 객체'로 이해한다는 데 있다.**
 
-## Cloud에서는 NMS가 필요 없나
+## 10. Cloud에서는 NMS가 필요 없나
 
 Cloud에서는 물리 Router·Switch를 CSP가 관리하므로 사용자가 그 장비에 직접 SNMP를 보내지 못하는 경우가 많다. 사용자는 VPC/VNet, Route Table, Security Group, Load Balancer, Cloud Monitoring 같은 추상화된 자원을 관리한다.
 
 따라서 전통 NMS 역할의 일부가 CSP 관리 Platform으로 이동한다. 하지만 Hybrid Cloud, On-Premise, 지사망, Firewall, AP처럼 사용자가 직접 관리하는 장비가 있다면 NMS의 역할은 여전히 중요하다.
 
-## Observability와의 관계
+## 11. Observability와의 관계
 
 현대 운영 대상은 Network를 넘어 Server, WAS, DB, Container, Kubernetes, Application까지 넓어졌다.
 
@@ -318,32 +308,3 @@ Application    → Metric / Log / Trace → Observability Platform
 경계는 제품마다 겹친다. 현대 NMS가 Application Metric을 수집하기도 하고 Observability 제품이 Network Telemetry를 다루기도 한다.
 
 따라서 제품 이름보다 **무엇을 수집하고, 어떤 단위로 관리하며, 관측만 하는지 제어까지 하는지**를 보는 것이 중요하다.
-
-## 기억 흐름
-
-```text
-Network 장비가 많아진다
-        ↓
-사람이 장비마다 직접 확인하기 어려움
-        ↓
-NMS로 중앙 관리
-        ↓
-장비와 관리 정보를 주고받을 방법 필요
-        ↓
-SNMP 등 사용
-        ↓
-Manager가 OID를 지정해 Agent에 요청
-        ↓
-Agent가 장비의 실제 값을 읽어 응답
-        ↓
-정상 상태·추세는 Polling
-즉시 Event는 Trap / Inform
-        ↓
-NMS가 저장·판단·Alert
-        ↓
-운영자가 상세 분석·조치
-```
-
-가장 중요한 한 문장:
-
-> **NMS는 Network 장비를 중앙에서 관리하는 시스템이고, SNMP는 그 NMS가 장비의 Agent와 관리 정보를 주고받을 때 사용할 수 있는 대표 Protocol이다.**

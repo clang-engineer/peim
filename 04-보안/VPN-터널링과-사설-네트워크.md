@@ -1,12 +1,12 @@
 # VPN — 공용망 위의 논리적 사설 연결
 
-## 주제 개념지도
+## 0. 주제 개념지도
 
 ```text
 VPN — 공유망 위의 논리적 사설 연결
 ├─ ① 필요성 → 전용망 구축·운영 부담
 ├─ ② 사설 연결 → 터널링 / L2·L3 VPN
-├─ ③ 통신 보호 → IPsec / TLS / WireGuard
+├─ ③ 구현·보호 → PPTP·L2TP / IPsec / TLS / WireGuard
 ├─ ④ 연결 구성
 │  ├─ 대상 → Remote Access / Site-to-Site
 │  └─ 형태 → Hub-and-Spoke / Mesh
@@ -15,15 +15,13 @@ VPN — 공유망 위의 논리적 사설 연결
    └─ 접근 경계 → 네트워크 정책 / 서비스 인증·인가
 ```
 
-번호는 본문 설명 순서이며, 전달 대상·보호 방식·연결 구성·전달 정책은 서로 독립적인 분류축이다.
+전달 대상·보호 방식·연결 구성·전달 정책은 서로 독립적인 분류축이다.
 
 ## 1. 왜 VPN이 필요한가?
 
 떨어진 사용자나 네트워크를 전용선으로 연결하려면 구축·운영 비용이 든다.
 
-VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 구성하는 기술**이다.
-
-물리적으로는 공유망을 지나지만 허용된 상대와 사설망처럼 통신할 수 있다.
+VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 구성하는 기술**이다. 전용망을 직접 구축하지 않고도 사설망처럼 통신할 수 있다.
 
 ```text
 사설망 A ─ VPN 종단 ═ 공유망 위 논리적 연결 ═ VPN 종단 ─ 사설망 B
@@ -49,19 +47,7 @@ VPN 종단
 사설망 목적지
 ```
 
-여기서 두 개를 구분한다.
-
-```text
-터널링
-→ 원래 트래픽을 다른 전달 구조 안에 넣어
-  논리적인 경로를 구성
-
-암호화 / 무결성 / 인증
-→ 그 경로의 트래픽을
-  도청·변조·위장으로부터 보호
-```
-
-**터널링 자체가 암호화를 보장하지는 않는다.**
+터널링은 전달 경로를 구성하고, 암호화·무결성·인증은 각각 도청·변조·위장에 대응한다. **터널링 자체가 암호화를 보장하지는 않는다.**
 
 ### 무엇을 터널링하는가? — L2 VPN과 L3 VPN
 
@@ -79,15 +65,15 @@ L2 VPN: LAN A ── 가상 L2 연결 ── LAN B
 L3 VPN: Subnet A ── IP 라우팅 ── Subnet B
 ```
 
-L2 VPN은 이더넷 등을 원격 링크처럼 연결할 수 있고, L3 VPN은 IP 네트워크 간 도달성을 제공한다. MPLS(Multiprotocol Label Switching)는 레이블 기반 전달 기술로 L2 VPN(VPLS: Virtual Private LAN Service 등)과 L3 VPN을 모두 구현할 수 있다. MPLS VPN의 논리적 격리는 암호화와 별개다.
+MPLS(Multiprotocol Label Switching)는 레이블 기반 전달 기술로 L2 VPN(VPLS: Virtual Private LAN Service 등)과 L3 VPN을 구현할 수 있다. 논리적 격리는 제공하지만 자체적으로 암호화를 보장하지 않는다.
 
-L2TP(Layer 2 Tunneling Protocol)의 이름에 L2가 들어간다고 모든 L2TP 기반 원격 접속이 이더넷 LAN 확장을 제공하는 것은 아니다. L2TPv2는 주로 PPP(Point-to-Point Protocol) 프레임을 운반하며, L2TPv3는 이더넷 등 다양한 L2 연결을 운반할 수 있다.
+L2TPv2는 PPP(Point-to-Point Protocol) 프레임을, L2TPv3는 이더넷 등 다양한 L2 연결을 운반한다. 따라서 L2TP 기반 원격 접속이 항상 LAN 확장을 의미하지는 않는다.
 
 ## 3. 터널링만으로 안전한가? — 구현 기술과 IPsec
 
 전달 대상과 별개로 터널을 구현하고 보호할 기술을 선택한다.
 
-IPsec(Internet Protocol Security)은 VPN 자체가 아니라 IP 패킷을 보호하는 프로토콜군이다. 터널링과 보호 기능은 서로 다른 기술을 결합하거나 하나의 프로토콜에서 제공할 수 있다.
+IPsec은 VPN 자체가 아니라 IP 패킷을 보호하는 프로토콜군이다. 터널링과 보호 기능은 서로 다른 기술을 결합하거나 하나의 프로토콜에서 제공할 수 있다.
 
 ### 대표 구현 기술과 관계
 
@@ -95,13 +81,12 @@ IPsec(Internet Protocol Security)은 VPN 자체가 아니라 IP 패킷을 보호
 |---|---|---|
 | PPTP | Point-to-Point Tunneling Protocol | PPP 터널링과 MPPE(Microsoft Point-to-Point Encryption) 등을 결합한 구형 VPN. 보안 취약으로 신규 사용 비권장 |
 | L2F | Layer 2 Forwarding | 초기 PPP 터널링 기술. L2TP의 선행 기술 |
-| L2TP | 앞서 설명 | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
+| L2TP | Layer 2 Tunneling Protocol | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
 | L2TP/IPsec | 두 기술의 결합 | L2TP의 터널링과 IPsec의 통신 보호를 결합 |
-| IPsec | 앞서 설명 | IP 패킷의 인증·무결성·기밀성을 제공하는 프로토콜군 |
+| IPsec | Internet Protocol Security | IP 패킷의 인증·무결성·기밀성을 제공하는 프로토콜군 |
 | SSTP | Secure Socket Tunneling Protocol | TLS(Transport Layer Security)로 보호되는 HTTPS 연결을 통해 PPP 전달 |
 | OpenVPN | — | TLS 기반 제어 채널과 암호화 데이터 채널. TUN(L3)·TAP(L2) 지원 |
 | WireGuard | — | UDP 기반 암호화 IP 터널(L3) |
-| MPLS VPN | 앞서 설명 | 사업자 망의 논리적 격리. 암호화 자체는 보장하지 않음 |
 
 ```text
 PPTP ─┐
@@ -110,10 +95,9 @@ L2F ──┘
 
 TLS 기반 보호 → SSTP / OpenVPN
 독자 암호화 IP 터널 → WireGuard
-레이블 기반 전달·격리 → MPLS VPN
 ```
 
-위 관계는 모든 기술이 순차적으로 대체된다는 뜻이 아니다. 구현 목적과 보호 방식에 따라 공존한다.
+이 기술들은 구현 목적과 보호 방식에 따라 공존한다.
 
 ### IPsec의 핵심 구성
 
@@ -121,24 +105,22 @@ TLS 기반 보호 → SSTP / OpenVPN
 IPsec
 ├─ 패킷 보호
 │  ├─ AH(Authentication Header) : 인증·무결성 (기밀성 없음)
-│  └─ ESP(Encapsulating Security Payload) : 기밀성 및 설정에 따른 무결성·인증
+│  └─ ESP(Encapsulating Security Payload) : 설정에 따라 기밀성·무결성·인증
 ├─ 보호 범위
-│  ├─ Transport Mode : 원래 IP 헤더 유지, 상위 데이터 보호
+│  ├─ Transport Mode : 원래 IP 헤더 유지, 상위 데이터 보호(AH는 일부 IP 헤더도 인증)
 │  └─ Tunnel Mode    : 원래 IP 패킷을 새 IP 패킷에 캡슐화
 └─ 보안 연결 협상 → IKE(Internet Key Exchange) / IKEv2 (키·SA 협상)
 ```
 
-SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집합이다. IKEv2는 이러한 보안 연결을 협상하는 프로토콜이지 별도의 패킷 암호화 방식이 아니다. AH·ESP 헤더 필드나 IKE 메시지 교환의 상세 암기는 현재 범위에서 제외한다.
+SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집합이다. IKEv2는 SA를 협상하며, 실제 패킷 보호는 AH 또는 ESP가 담당한다.
 
 ### 적용과 한계
 
-VPN은 전용망 구축 부담을 줄이고 접근 범위와 통신 보호를 관리할 수 있다. 반면 캡슐화·암호화 오버헤드, MTU(Maximum Transmission Unit, 최대 전송 단위) 문제, 게이트웨이 병목, 키 관리 및 접근 정책 오류를 고려해야 한다.
+캡슐화는 패킷 크기를 늘려 MTU(Maximum Transmission Unit, 최대 전송 단위) 문제를 일으킬 수 있다. 암호화 처리와 중앙 게이트웨이는 병목이 될 수 있으며, 키와 접근 정책 관리도 필요하다.
 
 참조: [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).
 
 ## 4. 누구와 누구를 연결하는가?
-
-구현 기술과 연결 대상은 별개의 분류축이다.
 
 | 구분 | Remote Access | Site-to-Site |
 |---|---|---|
@@ -149,8 +131,6 @@ VPN은 전용망 구축 부담을 줄이고 접근 범위와 통신 보호를 �
 Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
 Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
 ```
-
-Site-to-Site는 개별 호스트가 아니라 게이트웨이 단위로 연결한다.
 
 ### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
 
@@ -173,7 +153,7 @@ OS 라우팅 테이블
 | Full Tunnel | 일반 인터넷 트래픽까지 VPN 경유 | 중앙 통제에 유리, 게이트웨이 부하 증가 |
 | Split Tunnel | 지정된 목적지·트래픽만 VPN 경유 | 부하 감소, 외부 통신 통제 범위 변화 |
 
-예를 들어 Split Tunnel은 회사망 목적지만 VPN으로 보내고 일반 인터넷은 기존 경로로 보낼 수 있다. Full Tunnel은 기본 경로까지 VPN으로 지정하는 방식이 대표적이다. VPN이 연결되어 있어도 실제 경로는 라우팅과 정책에 따라 결정된다.
+Full Tunnel은 기본 경로까지 VPN으로 지정하고, Split Tunnel은 예를 들어 회사망 경로만 VPN으로 지정한다.
 
 ### SSH 터널링과 VPN의 경계
 
@@ -189,5 +169,5 @@ VPN 인증 → 연결 허용
 서비스 인증·인가 → 실제 서비스 사용 허용
 ```
 
-VPN 연결 성공이 종단 간 통신 성공을 보장하지 않는다. 장애가 발생하면 인증, 가상 인터페이스, 경로 선택, 게이트웨이 이후 전달, 방화벽, 최종 서비스 순으로 확인한다.
+VPN 연결 성공은 목적지 도달이나 서비스 사용 권한을 보장하지 않는다.
 

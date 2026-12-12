@@ -1,33 +1,22 @@
 # QoS와 QoE
 
-## 이 문서의 위치
-
-이 문서는 Packet을 목적지까지 **전달하는 경로 자체**보다, 이미 공유되고 있는 Network 자원을 Traffic 특성에 맞게 어떻게 관리하고 그 결과가 사용자 체감 품질에 어떻게 이어지는지를 다루는 **품질 축**이다.
+## 0. 주제 개념지도
 
 ```text
-Network 전달 축
-IP / Routing / TCP
-        ↓
-공유 자원에서 생기는 문제
-혼잡 / 지연 / Jitter / Loss
-        ↓
-현재 문서
-QoS / QoE
+├─ ① 품질 → NP / QoS / QoE
+├─ ② QoS 필요성
+├─ ③ 처리 흐름
+├─ ④ 분류 / 표시
+├─ ⑤ Policing / Shaping
+├─ ⑥ Queue / Scheduling
+├─ ⑦ IntServ / DiffServ
+├─ ⑧ IPv6와 QoS
+├─ ⑨ QoE 연결
+├─ ⑩ 대표 오개념
+└─ ⑪ 답안 핵심
 ```
 
-이 문서는 QoS를 단순히 `우선순위 기술`로 외우지 않고, **왜 필요한지 → Traffic을 어떻게 구분하는지 → 혼잡 시 어떤 정책을 적용하는지 → 사용자가 실제로 느끼는 QoE와 어떻게 연결되는지**를 이해하는 데 목적이 있다.
-
-## 이 문서에서 되짚을 질문
-
-- QoS 수치가 좋으면 사용자가 느끼는 품질도 반드시 좋은가?
-- 우선순위를 주는 것과 대역폭을 늘리는 것은 같은가?
-- Policing과 Shaping은 둘 다 속도를 제한하는데 왜 다르게 동작하는가?
-- IntServ와 DiffServ는 왜 보장 수준과 확장성에서 차이가 나는가?
-- IPv6에 Traffic Class와 Flow Label이 있다고 QoS가 자동으로 보장되는가?
-
----
-
-# 1. NP·QoS·QoE — 네트워크에서 사용자 경험까지
+## 1. NP·QoS·QoE — 네트워크에서 사용자 경험까지
 
 ```text
 네트워크·서비스 품질
@@ -107,7 +96,7 @@ QoS가 좋아도 Application 오류, Server 지연, 단말 성능 문제 때문�
 
 ---
 
-## QoE의 평가 — MOS와 객관적 지표
+### QoE의 평가 — MOS와 객관적 지표
 
 QoE는 사용자가 실제로 경험하는 품질이므로, 네트워크 수치만으로 판단하지 않는다.
 
@@ -125,7 +114,7 @@ QoE는 사용자가 실제로 경험하는 품질이므로, 네트워크 수치�
 
 ---
 
-# 3. 왜 QoS가 필요한가
+## 2. 왜 QoS가 필요한가
 
 Network 자원은 한정되어 있고 Traffic마다 요구 특성이 다르다.
 
@@ -183,7 +172,7 @@ QoS
 
 ---
 
-# 3. QoS 전체 처리 흐름
+## 3. QoS 전체 처리 흐름
 
 QoS를 개별 기술 이름으로 외우기보다 다음 흐름으로 이해하면 쉽다.
 
@@ -213,7 +202,7 @@ Traffic 유입
 
 ---
 
-# 4. Classification과 Marking
+## 4. Classification과 Marking
 
 먼저 어떤 Packet이 어떤 Service에 속하는지 구분해야 한다.
 
@@ -244,11 +233,11 @@ Packet이 들어옴
 
 ---
 
-# 5. Policing과 Shaping
+## 5. Policing과 Shaping
 
 둘 다 Traffic 속도를 제어하지만 동작 방식이 다르다.
 
-## Policing
+### Policing
 
 약속한 Rate를 넘는 Traffic을 즉시 제한한다.
 
@@ -266,7 +255,7 @@ Traffic 유입
 - 즉각적인 Rate 제한
 - Burst Traffic에서 Drop이 발생할 수 있음
 
-## Shaping
+### Shaping
 
 초과 Traffic을 바로 버리지 않고 Buffer에 잠시 저장했다가 정해진 Rate에 맞춰 보낸다.
 
@@ -302,7 +291,7 @@ Shaping
 
 ---
 
-# 6. Queue와 Scheduling
+## 6. Queue와 Scheduling
 
 Traffic을 분류했다면 실제로 어떤 Packet을 먼저 내보낼지 결정해야 한다.
 
@@ -334,11 +323,11 @@ Scheduling은 Queue별로 어떤 순서와 비율로 Packet을 보낼지 결정�
 
 ---
 
-# 7. IntServ와 DiffServ
+## 7. IntServ와 DiffServ
 
 두 방식은 모두 QoS를 제공하려 하지만 **상태를 어디까지 세밀하게 관리하느냐**에서 차이가 난다.
 
-## IntServ
+### IntServ
 
 IntServ(Integrated Services, Flow 단위로 자원을 예약해 품질을 제공하는 방식)는 Flow마다 필요한 자원을 예약한다.
 
@@ -375,7 +364,7 @@ Flow A
 
 Network Core에서 모든 Flow를 개별적으로 기억해야 한다면 규모가 커질수록 부담이 커진다.
 
-## DiffServ
+### DiffServ
 
 DiffServ(Differentiated Services, Packet을 Class 단위로 구분해 차등 처리하는 방식)는 Packet을 개별 Flow가 아니라 Class로 묶어서 처리한다.
 
@@ -425,7 +414,7 @@ DiffServ
 
 ---
 
-# 8. IPv6와 QoS
+## 8. IPv6와 QoS
 
 IPv6에는 QoS와 관련해 Traffic Class와 Flow Label이 있다.
 
@@ -450,7 +439,7 @@ Router의 실제 정책 필요
 
 ---
 
-# 9. QoS와 QoE를 연결해서 보기
+## 9. QoS와 QoE를 연결해서 보기
 
 QoS는 기술 지표만 최적화하면 끝나는 것이 아니다.
 
@@ -489,7 +478,7 @@ QoS 지표를 목표 자체가 아니라 **사용자 Service 품질을 위한 �
 
 ---
 
-# 10. 처음 헷갈리기 쉬운 부분
+## 10. 처음 헷갈리기 쉬운 부분
 
 ```text
 QoS = Bandwidth 증가?
@@ -521,7 +510,7 @@ IPv6 Flow Label이 있으면 QoS가 자동 보장되는가?
 
 ---
 
-# 11. 기술사 답안 포인트
+## 11. 기술사 답안 포인트
 
 QoS 답안은 기법 이름을 나열하기보다 다음 흐름으로 쓰는 것이 안정적이다.
 
@@ -545,42 +534,3 @@ IntServ와 DiffServ 비교에서는 다음 축을 잡는다.
 ```
 
 ---
-
-# 12. 기억 흐름
-
-```text
-Network 자원은 한정됨
-        ↓
-Traffic마다 요구 특성이 다름
-        ↓
-Traffic을 먼저 분류
-        ↓
-Class와 우선순위를 표시
-        ↓
-속도를 제한·평탄화
-Policing / Shaping
-        ↓
-Queue와 Scheduling으로 전송 순서 결정
-        ↓
-Delay / Jitter / Loss 측정
-        ↓
-실제 사용자 QoE 확인
-        ↓
-정책 보정
-```
-
-그리고 Architecture 선택은:
-
-```text
-Flow마다 강하게 보장
-→ IntServ
-→ 상태 관리 부담 큼
-
-Class 단위로 대규모 운영
-→ DiffServ
-→ 확장성 좋음
-```
-
-가장 중요한 한 문장:
-
-> **QoS는 대역폭을 새로 만드는 기술이 아니라, 한정된 Network 자원을 Traffic 특성에 맞게 차등 관리하여 최종적으로 QoE를 개선하려는 체계다.**

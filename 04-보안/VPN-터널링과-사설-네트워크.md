@@ -5,14 +5,14 @@
 ```text
 VPN — 공유망 위의 논리적 사설 연결
 ├─ ① 필요성 → 전용망 구축·운영 부담
-├─ ② 사설 연결 → 터널링 / L2·L3 VPN
-├─ ③ 구현·보호 → PPTP·L2TP / IPsec / TLS / WireGuard
-├─ ④ 연결 구성
+├─ ② 연결 구성
 │  ├─ 대상 → Remote Access / Site-to-Site
 │  └─ 형태 → Hub-and-Spoke / Mesh
-└─ ⑤ 트래픽 전달
-   ├─ 경로 → 라우팅 / Full·Split Tunnel
-   └─ 접근 경계 → 네트워크 정책 / 서비스 인증·인가
+├─ ③ 사설 연결 → 터널링 / L2·L3 VPN
+├─ ④ 트래픽 전달
+│  ├─ 경로 → 라우팅 / Full·Split Tunnel
+│  └─ 접근 경계 → 네트워크 정책 / 서비스 인증·인가
+└─ ⑤ 구현·보호 → PPTP·L2TP / IPsec / TLS / WireGuard
 ```
 
 전달 대상·보호 방식·연결 구성·전달 정책은 서로 독립적인 분류축이다.
@@ -27,7 +27,33 @@ VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 �
 사설망 A ─ VPN 종단 ═ 공유망 위 논리적 연결 ═ VPN 종단 ─ 사설망 B
 ```
 
-## 2. 공유망 위에서 어떻게 사설 연결을 만드는가?
+## 2. 누구와 누구를 연결하는가?
+
+```text
+연결 구성
+├─ 연결 대상
+│  ├─ Remote Access → 사용자 ↔ 조직망
+│  └─ Site-to-Site → 망 ↔ 망
+└─ 연결 형태
+   ├─ Hub-and-Spoke → 중앙 허브 경유
+   └─ Mesh → 피어 간 직접 연결 지향
+```
+
+| 구분 | Remote Access | Site-to-Site |
+|---|---|---|
+| 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
+| 대표 목적 | 외부에서 내부 서비스 접근 | 지사 간 사설망 연결 |
+
+```text
+Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
+Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
+```
+
+### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
+
+Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
+
+## 3. 공유망 위에서 어떻게 사설 연결을 만드는가?
 
 ```text
 사설 연결
@@ -77,7 +103,49 @@ MPLS(Multiprotocol Label Switching)는 레이블 기반 전달 기술로 L2 VPN(
 
 L2TPv2는 PPP(Point-to-Point Protocol) 프레임을, L2TPv3는 이더넷 등 다양한 L2 연결을 운반한다. 따라서 L2TP 기반 원격 접속이 항상 LAN 확장을 의미하지는 않는다.
 
-## 3. 터널링만으로 안전한가? — 구현 기술과 IPsec
+## 4. 실제 트래픽은 어떻게 전달되는가?
+
+```text
+트래픽 전달
+├─ 경로 선택 → 라우팅 / Full·Split Tunnel
+├─ SSH 터널링과 VPN의 경계 → 연결 전달 / 망 연결
+└─ 연결과 접근 권한 → VPN 인증 / 망 정책 / 서비스 인증·인가
+```
+
+대표적인 L3 클라이언트 VPN은 OS에 가상 인터페이스를 만들고 라우팅 정책으로 전달 범위를 결정한다.
+
+```text
+애플리케이션
+   ↓
+OS 라우팅 테이블
+   ├─ VPN 가상 인터페이스 → 터널 → VPN 게이트웨이
+   └─ 물리 네트워크 인터페이스 → 기존 네트워크 경로
+```
+
+| 정책 | 전달 범위 | 고려사항 |
+|---|---|---|
+| Full Tunnel | 일반 인터넷 트래픽까지 VPN 경유 | 중앙 통제에 유리, 게이트웨이 부하 증가 |
+| Split Tunnel | 지정된 목적지·트래픽만 VPN 경유 | 부하 감소, 외부 통신 통제 범위 변화 |
+
+Full Tunnel은 기본 경로까지 VPN으로 지정하고, Split Tunnel은 예를 들어 회사망 경로만 VPN으로 지정한다.
+
+### SSH 터널링과 VPN의 경계
+
+일반적인 SSH 포트 포워딩은 특정 TCP 연결이나 SOCKS 프록시를 SSH 채널로 전달한다. VPN은 네트워크 트래픽을 위한 논리적 경로를 제공한다. 자세한 동작은 [SSH 터널링과 포트 포워딩](SSH-Tunneling-Port-Forwarding.md)을 참고한다.
+
+### 연결과 접근 권한은 별개다
+
+```text
+VPN 인증 → 연결 허용
+    ↓
+라우팅·방화벽·ACL(Access Control List) → 목적지 도달 및 접근 허용
+    ↓
+서비스 인증·인가 → 실제 서비스 사용 허용
+```
+
+VPN 연결 성공은 목적지 도달이나 서비스 사용 권한을 보장하지 않는다.
+
+## 5. 터널링만으로 안전한가? — 구현 기술과 IPsec
 
 ```text
 구현·보호
@@ -138,72 +206,3 @@ SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집�
 캡슐화는 패킷 크기를 늘려 MTU(Maximum Transmission Unit, 최대 전송 단위) 문제를 일으킬 수 있다. 암호화 처리와 중앙 게이트웨이는 병목이 될 수 있으며, 키와 접근 정책 관리도 필요하다.
 
 참조: [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).
-
-## 4. 누구와 누구를 연결하는가?
-
-```text
-연결 구성
-├─ 연결 대상
-│  ├─ Remote Access → 사용자 ↔ 조직망
-│  └─ Site-to-Site → 망 ↔ 망
-└─ 연결 형태
-   ├─ Hub-and-Spoke → 중앙 허브 경유
-   └─ Mesh → 피어 간 직접 연결 지향
-```
-
-| 구분 | Remote Access | Site-to-Site |
-|---|---|---|
-| 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
-| 대표 목적 | 외부에서 내부 서비스 접근 | 지사 간 사설망 연결 |
-
-```text
-Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
-Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
-```
-
-### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
-
-Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
-
-## 5. 실제 트래픽은 어떻게 전달되는가?
-
-```text
-트래픽 전달
-├─ 경로 선택 → 라우팅 / Full·Split Tunnel
-├─ SSH 터널링과 VPN의 경계 → 연결 전달 / 망 연결
-└─ 연결과 접근 권한 → VPN 인증 / 망 정책 / 서비스 인증·인가
-```
-
-대표적인 L3 클라이언트 VPN은 OS에 가상 인터페이스를 만들고 라우팅 정책으로 전달 범위를 결정한다.
-
-```text
-애플리케이션
-   ↓
-OS 라우팅 테이블
-   ├─ VPN 가상 인터페이스 → 터널 → VPN 게이트웨이
-   └─ 물리 네트워크 인터페이스 → 기존 네트워크 경로
-```
-
-| 정책 | 전달 범위 | 고려사항 |
-|---|---|---|
-| Full Tunnel | 일반 인터넷 트래픽까지 VPN 경유 | 중앙 통제에 유리, 게이트웨이 부하 증가 |
-| Split Tunnel | 지정된 목적지·트래픽만 VPN 경유 | 부하 감소, 외부 통신 통제 범위 변화 |
-
-Full Tunnel은 기본 경로까지 VPN으로 지정하고, Split Tunnel은 예를 들어 회사망 경로만 VPN으로 지정한다.
-
-### SSH 터널링과 VPN의 경계
-
-일반적인 SSH 포트 포워딩은 특정 TCP 연결이나 SOCKS 프록시를 SSH 채널로 전달한다. VPN은 네트워크 트래픽을 위한 논리적 경로를 제공한다. 자세한 동작은 [SSH 터널링과 포트 포워딩](SSH-Tunneling-Port-Forwarding.md)을 참고한다.
-
-### 연결과 접근 권한은 별개다
-
-```text
-VPN 인증 → 연결 허용
-    ↓
-라우팅·방화벽·ACL(Access Control List) → 목적지 도달 및 접근 허용
-    ↓
-서비스 인증·인가 → 실제 서비스 사용 허용
-```
-
-VPN 연결 성공은 목적지 도달이나 서비스 사용 권한을 보장하지 않는다.
-

@@ -25,7 +25,7 @@ VPN — 공유망 위의 논리적 사설 연결
 - VPN과 SSH Tunneling은 무엇이 다른가?
 - IPsec은 VPN 자체인가, VPN을 구현하는 기술인가?
 
-## 1. 먼저 VPN이 해결하려는 문제를 본다
+## 1. 왜 VPN이 필요한가?
 
 서로 떨어진 사용자나 Network를 전용선처럼 연결하고 싶지만 실제 물리망을 직접 구축하는 것은 비용과 운영 부담이 크다.
 
@@ -62,7 +62,7 @@ Private Network A
 
 물리적으로는 공용망을 지나지만, 사용자나 조직 입장에서는 허용된 상대와 사설 Network처럼 통신할 수 있는 논리적 경로를 만든다.
 
-## 2. VPN의 핵심은 Tunnel과 보안 경계다
+## 2. 공유망 위에서 어떻게 사설 연결을 만드는가?
 
 VPN에서는 원래 전달하려던 Packet이나 Traffic을 VPN Endpoint 사이의 전달 형식 안에 넣어 공용망을 통과시킬 수 있다.
 
@@ -96,7 +96,7 @@ Encryption / Integrity / Authentication
 
 VPN 구현 방식에 따라 제공되는 보안 속성은 달라질 수 있으므로 **Tunnel = Encryption**이라고 동일시하지 않는다.
 
-### 전달 대상: L2 VPN과 L3 VPN
+### 무엇을 터널링하는가? — L2 VPN과 L3 VPN
 
 | 구분 | L2 VPN | L3 VPN |
 |---|---|---|
@@ -114,121 +114,9 @@ L2 VPN은 Ethernet 등을 원격 링크처럼 연결할 수 있고, L3 VPN은 IP
 
 L2TP의 이름에 L2가 들어간다고 모든 L2TP 기반 원격 접속이 Ethernet LAN 확장을 제공하는 것은 아니다. L2TPv2는 주로 PPP 프레임을 운반하며, L2TPv3는 Ethernet 등 다양한 L2 연결을 운반할 수 있다.
 
-## 3. 연결 대상을 기준으로 Remote Access와 Site-to-Site를 나눈다
+## 3. 터널링만으로 안전한가? — 구현 기술과 IPsec
 
-### Remote Access VPN
-
-개별 사용자 Device가 조직 Network의 VPN Gateway에 접속한다.
-
-```text
-Laptop
-  │
-  │ VPN
-  ▼
-Internet
-  │
-  ▼
-VPN Gateway
-  │
-  ▼
-Company Network
-```
-
-대표적인 목적은 외부 사용자가 내부 시스템에 안전하게 접근하는 것이다.
-
-### Site-to-Site VPN
-
-두 Network의 Gateway가 서로 Tunnel을 구성한다.
-
-```text
-Office A
-  │
-VPN Gateway
-  │
-  │ ===== Public Network =====
-  │
-VPN Gateway
-  │
-Office B
-```
-
-개별 Host가 매번 VPN을 직접 구성하기보다 두 Site의 Network를 Gateway 단위로 연결한다.
-
-따라서 먼저 다음 질문을 한다.
-
-```text
-User ↔ Network
-→ Remote Access VPN
-
-Network ↔ Network
-→ Site-to-Site VPN
-```
-
-### 연결 형태: Hub-and-Spoke와 Mesh
-
-Remote Access와 Site-to-Site는 연결 대상의 분류이고, Hub-and-Spoke와 Mesh는 연결 형태의 분류다. Mesh VPN은 여러 피어 사이의 직접 연결을 지향하며 필요하면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
-
-## 4. Traffic을 어디까지 Tunnel에 넣을지도 정책이다
-
-Remote Access VPN에서는 모든 Traffic을 VPN으로 보낼 수도 있고 특정 목적지 Traffic만 보낼 수도 있다.
-
-### Full Tunnel
-
-```text
-Client Traffic
-     ↓
-모든 대상
-     ↓
-VPN Tunnel
-     ↓
-VPN Gateway
-```
-
-Internet Traffic까지 조직의 VPN Gateway를 경유하도록 구성할 수 있다.
-
-### Split Tunnel
-
-```text
-Client
-├─ Company Network 목적지 → VPN
-└─ 일반 Internet 목적지  → 기존 Local 경로
-```
-
-즉 차이는 "VPN이 켜졌는가"가 아니라 **어떤 Route가 VPN Interface / Tunnel을 선택하도록 구성되는가**다.
-
-```text
-Full Tunnel
-→ 기본 경로까지 VPN 쪽으로
-
-Split Tunnel
-→ 특정 Private Prefix만 VPN 쪽으로
-```
-
-실제 동작을 볼 때는 VPN Client 화면보다 Routing Table을 함께 보는 것이 이해하기 쉽다.
-
-## 5. VPN은 가상 Network Interface와 Routing으로 보일 수 있다
-
-많은 Client VPN 구현은 OS에 가상 Network Interface를 만들고 Route를 추가한다.
-
-```text
-Application
-   ↓
-OS Routing Table
-   ↓
-목적지에 맞는 Route 선택
-   ├─ Physical NIC
-   └─ VPN Virtual Interface
-          ↓
-       VPN Tunnel
-```
-
-따라서 "VPN을 연결했다"는 것은 모든 Packet이 무조건 Tunnel을 탄다는 뜻이 아니다.
-
-어떤 Traffic이 VPN을 사용하는지는 Route와 VPN 정책에 따라 달라진다.
-
-이 관점은 Split Tunnel을 이해할 때 특히 중요하다.
-
-## 6. IPsec은 VPN을 구현하는 대표 기술이다
+전달 대상이 L2 프레임인지 L3 패킷인지 정했다면, 다음으로 그 연결을 어떤 기술로 구현하고 보호할지 결정해야 한다.
 
 VPN은 **논리적인 사설 연결이라는 목적/구조**이고, IPsec은 IP Packet을 보호하기 위한 Protocol Suite다.
 
@@ -297,7 +185,127 @@ VPN은 전용망 구축 부담을 줄이고 접근 범위와 통신 보호를 �
 
 참조: [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).
 
-## 7. VPN과 SSH Tunneling은 범위가 다르다
+## 4. 누구와 누구를 연결하는가?
+
+터널과 보호 기술을 선택하는 문제와 실제 연결 대상을 정하는 문제는 별개다.
+
+### Remote Access VPN
+
+개별 사용자 Device가 조직 Network의 VPN Gateway에 접속한다.
+
+```text
+Laptop
+  │
+  │ VPN
+  ▼
+Internet
+  │
+  ▼
+VPN Gateway
+  │
+  ▼
+Company Network
+```
+
+대표적인 목적은 외부 사용자가 내부 시스템에 안전하게 접근하는 것이다.
+
+### Site-to-Site VPN
+
+두 Network의 Gateway가 서로 Tunnel을 구성한다.
+
+```text
+Office A
+  │
+VPN Gateway
+  │
+  │ ===== Public Network =====
+  │
+VPN Gateway
+  │
+Office B
+```
+
+개별 Host가 매번 VPN을 직접 구성하기보다 두 Site의 Network를 Gateway 단위로 연결한다.
+
+따라서 먼저 다음 질문을 한다.
+
+```text
+User ↔ Network
+→ Remote Access VPN
+
+Network ↔ Network
+→ Site-to-Site VPN
+```
+
+### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
+
+Remote Access와 Site-to-Site는 연결 대상의 분류이고, Hub-and-Spoke와 Mesh는 연결 형태의 분류다. Mesh VPN은 여러 피어 사이의 직접 연결을 지향하며 필요하면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
+
+## 5. 어떤 트래픽을 터널로 보낼까?
+
+연결 대상과 형태를 정해도 모든 트래픽이 그 연결을 이용해야 하는 것은 아니다.
+
+Remote Access VPN에서는 모든 Traffic을 VPN으로 보낼 수도 있고 특정 목적지 Traffic만 보낼 수도 있다.
+
+### Full Tunnel
+
+```text
+Client Traffic
+     ↓
+모든 대상
+     ↓
+VPN Tunnel
+     ↓
+VPN Gateway
+```
+
+Internet Traffic까지 조직의 VPN Gateway를 경유하도록 구성할 수 있다.
+
+### Split Tunnel
+
+```text
+Client
+├─ Company Network 목적지 → VPN
+└─ 일반 Internet 목적지  → 기존 Local 경로
+```
+
+즉 차이는 "VPN이 켜졌는가"가 아니라 **어떤 Route가 VPN Interface / Tunnel을 선택하도록 구성되는가**다.
+
+```text
+Full Tunnel
+→ 기본 경로까지 VPN 쪽으로
+
+Split Tunnel
+→ 특정 Private Prefix만 VPN 쪽으로
+```
+
+실제 동작을 볼 때는 VPN Client 화면보다 Routing Table을 함께 보는 것이 이해하기 쉽다.
+
+## 6. 운영체제는 VPN 경로를 어떻게 선택하는가?
+
+앞서 본 Full/Split Tunnel 정책은 대표적인 L3 VPN에서 라우팅으로 구체화된다.
+
+많은 Client VPN 구현은 OS에 가상 Network Interface를 만들고 Route를 추가한다.
+
+```text
+Application
+   ↓
+OS Routing Table
+   ↓
+목적지에 맞는 Route 선택
+   ├─ Physical NIC
+   └─ VPN Virtual Interface
+          ↓
+       VPN Tunnel
+```
+
+따라서 "VPN을 연결했다"는 것은 모든 Packet이 무조건 Tunnel을 탄다는 뜻이 아니다.
+
+어떤 Traffic이 VPN을 사용하는지는 Route와 VPN 정책에 따라 달라진다.
+
+이 관점은 Split Tunnel을 이해할 때 특히 중요하다.
+
+## 7. SSH 터널링과 VPN은 무엇이 다른가?
 
 둘 다 공용 Network를 통해 다른 곳의 Service에 접근할 수 있어 비슷해 보인다.
 
@@ -340,7 +348,7 @@ VPN
 → Network Traffic이 사용할 논리적 Network 경로 구성
 ```
 
-## 8. VPN을 사용해도 최종 Service 보안은 별도다
+## 8. VPN에 연결하면 서비스 접근도 허용되는가?
 
 VPN에 접속했다고 내부의 모든 Service에 자동으로 접근할 권한이 생기는 것은 아니다.
 
@@ -357,7 +365,7 @@ Service 인증·인가
 
 즉 VPN은 Network 접근 경계를 제공하지만 Application의 인증·인가를 대체하지 않는다.
 
-## 9. 장애 진단은 Tunnel보다 경로부터 복원한다
+## 9. 연결됐는데 통신이 안 된다면 무엇을 확인할까?
 
 ```text
 1. VPN 연결과 인증이 성공했는가?
@@ -371,7 +379,7 @@ Service 인증·인가
 
 "VPN은 연결됨"이라는 상태만으로 End-to-End 통신 성공을 보장하지 않는다.
 
-## 10. 기술사 관점 핵심 경계
+## 10. 핵심 관계 복원
 
 ```text
 VPN

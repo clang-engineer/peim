@@ -1,58 +1,21 @@
 # TCP 연결·종료·흐름·혼잡 제어
 
-## 이 문서의 위치
-
-이 문서는 IP와 Routing 위에서 동작하는 **전송 계층 TCP(Transmission Control Protocol, 신뢰성 있는 종단 간 Byte Stream을 제공하는 전송 Protocol)의 핵심 원리**를 정리한다.
+## 0. 주제 개념지도
 
 ```text
-IP / Routing
-    ↓
-   TCP
-    ↓
-HTTP · RPC 등 Application Protocol
+├─ ① 필요성 → 신뢰성 있는 전송
+├─ ② 연결 상태
+├─ ③ 연결 설정 → 3-Way
+├─ ④ 연결 종료 → FIN
+├─ ⑤ TIME_WAIT
+├─ ⑥ 오류 / 흐름 / 혼잡 제어
+├─ ⑦ 전송량 → 윈도우
+├─ ⑧ 혼잡 제어 알고리즘
+├─ ⑨ 상위 계층 연결 재사용
+├─ ⑩ Keep-Alive / Keepalive / Pool
+├─ ⑪ 전체 동작
+└─ ⑫ 핵심 경계
 ```
-
-본문에서는 연결 설정·종료, 신뢰성, 흐름 제어, 혼잡 제어와 상위 계층의 연결 재사용 관계까지 다룬다. `Socket · FD · Application Thread · Blocking/Non-blocking · I/O Multiplexing · Completion I/O`처럼 **OS/Application 실행 구조로 내려가는 내용은 `_보충학습`에서 이어서 다룬다.**
-
-## 이 문서의 목적
-
-TCP 용어를 따로 외우기보다 다음 질문을 하나의 흐름으로 이해한다.
-
-- TCP 연결은 실제로 무엇이며 어디에 기록되는가?
-- 연결할 때는 3단계인데 종료할 때는 왜 보통 4단계인가?
-- 오류 제어·흐름 제어·혼잡 제어는 각각 무엇을 보호하는가?
-- **왜 오류 제어 → 흐름 제어 → 혼잡 제어 순으로 보면 이해하기 쉬운가?**
-- HTTP Keep-Alive와 TCP Keepalive, Connection Pool은 무엇이 다른가?
-
-## 왜 이 순서로 학습하는가
-
-TCP는 기능을 따로 외우기보다 **연결의 생명주기를 먼저 잡고, 그다음 데이터 전달 문제의 범위를 바깥으로 넓힌 뒤, 마지막에 상위 Application이 연결을 어떻게 사용하는지 보는 순서**로 이해하면 쉽다.
-
-```text
-① 연결을 만든다
-   3-Way Handshake
-        ↓
-② 연결을 끝내는 원리를 본다
-   FIN / 4-Way Handshake / TIME_WAIT
-        ↓
-③ 데이터가 제대로 갔는가?
-   오류 제어
-        ↓
-④ 수신자가 감당할 수 있는가?
-   흐름 제어
-        ↓
-⑤ 중간 Network가 감당할 수 있는가?
-   혼잡 제어
-        ↓
-⑥ 이 TCP 연결을 상위 Application이 어떻게 재사용하는가?
-   HTTP Keep-Alive / TCP Keepalive / Connection Pool
-```
-
-오류 제어에서는 가장 먼저 **전달 자체의 정확성**을 해결한다. 그다음 데이터는 잘 가지만 상대가 느린 경우를 흐름 제어로 해결하고, 마지막으로 송수신자는 괜찮지만 중간 Network가 버티지 못하는 경우를 혼잡 제어로 해결한다.
-
-> **연결 상태를 만들고 → 안전하게 닫는 원리를 이해하고 → 데이터를 확실히 보내고 → 상대방 속도에 맞추고 → Network 속도에도 맞춘다.**
-
-이 흐름을 잡으면 ACK, Sliding Window, `rwnd`, `cwnd`, Slow Start가 서로 떨어진 암기 항목이 아니라 하나의 문제 해결 과정으로 연결된다.
 
 ## 1. TCP는 왜 필요한가
 

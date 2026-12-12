@@ -7,12 +7,12 @@ VPN — 공유망 위의 논리적 사설 연결
 ├─ ① 필요성 → 전용망 구축·운영 부담
 ├─ ② 연결 구성
 │  ├─ 대상 → Remote Access / Site-to-Site
-│  └─ 형태 → Hub-and-Spoke / Mesh
+│  └─ 형태 → Hub-and-Spoke / Mesh (제어·데이터 경로)
 ├─ ③ 사설 연결 → 터널링 / L2·L3 VPN
 ├─ ④ 트래픽 전달
 │  ├─ 경로 → 라우팅 / Full·Split Tunnel
 │  └─ 접근 경계 → 네트워크 정책 / 서비스 인증·인가
-└─ ⑤ 구현·보호 → PPTP·L2TP / IPsec / TLS / WireGuard
+└─ ⑤ 구현·보호 → GRE·IP-in-IP / PPTP·L2TP / IPsec / TLS / WireGuard
 ```
 
 전달 대상·보호 방식·연결 구성·전달 정책은 서로 독립적인 분류축이다.
@@ -51,7 +51,14 @@ Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
 
 ### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
 
-Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. Tailscale과 NetBird는 WireGuard 기반 터널에 피어 탐색, 키 관리, 접근 정책 등을 결합한 사례다.
+Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. 제어 경로(Control Plane)는 피어의 주소·공개키와 접근 정책을 관리하고, 데이터 경로(Data Plane)는 실제 패킷을 전달한다. 중앙 제어 서버가 있어도 데이터는 피어 간 직접 전달할 수 있다.
+
+```text
+기기 A ── 제어 정보 교환 ── 제어 서버 ── 제어 정보 교환 ── 기기 B
+기기 A ═══════════════ 암호화 데이터 직접 전달 ═══════════════ 기기 B
+```
+
+WireGuard는 암호화 터널 프로토콜이며, Tailscale과 NetBird는 여기에 피어 탐색, 키 관리, 접근 정책 등을 결합한 솔루션이다.
 
 ## 3. 공유망 위에서 어떻게 사설 연결을 만드는가?
 
@@ -150,6 +157,7 @@ VPN 연결 성공은 목적지 도달이나 서비스 사용 권한을 보장하
 ```text
 구현·보호
 ├─ 대표 구현 기술과 관계
+│  ├─ 일반 캡슐화 → GRE / IP-in-IP
 │  ├─ PPP 터널링 → PPTP / L2F / L2TP
 │  ├─ IP 계층 보호 → IPsec (L2TP와 결합 가능)
 │  ├─ TLS 기반 → SSTP / OpenVPN
@@ -166,6 +174,8 @@ IPsec은 VPN 자체가 아니라 IP 패킷을 보호하는 프로토콜군이다
 
 | 기술 | 원어 | 역할 및 관계 |
 |---|---|---|
+| GRE | Generic Routing Encapsulation | 다양한 네트워크 프로토콜을 IP 위에 캡슐화. 자체 암호화 없음 |
+| IP-in-IP | IP encapsulation within IP | IP 패킷을 다른 IP 패킷에 캡슐화. 자체 암호화 없음 |
 | PPTP | Point-to-Point Tunneling Protocol | PPP 터널링과 MPPE(Microsoft Point-to-Point Encryption) 등을 결합한 구형 VPN. 보안 취약으로 신규 사용 비권장 |
 | L2F | Layer 2 Forwarding | 초기 PPP 터널링 기술. L2TP의 선행 기술 |
 | L2TP | Layer 2 Tunneling Protocol | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
@@ -184,7 +194,7 @@ TLS 기반 보호 → SSTP / OpenVPN
 독자 암호화 IP 터널 → WireGuard
 ```
 
-이 기술들은 구현 목적과 보호 방식에 따라 공존한다.
+초기 원격 접속 터널링, IP 계층 보호, TLS 기반 원격 접속, 경량 암호화 터널은 서로 다른 문제를 해결하며 발전했다. WireGuard가 IPsec이나 TLS VPN을 모두 대체한 것은 아니다.
 
 ### IPsec의 핵심 구성
 
@@ -205,4 +215,4 @@ SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집�
 
 캡슐화는 패킷 크기를 늘려 MTU(Maximum Transmission Unit, 최대 전송 단위) 문제를 일으킬 수 있다. 암호화 처리와 중앙 게이트웨이는 병목이 될 수 있으며, 키와 접근 정책 관리도 필요하다.
 
-참조: [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).
+참조: [GRE RFC 2784](https://www.rfc-editor.org/rfc/rfc2784), [IP-in-IP RFC 2003](https://www.rfc-editor.org/rfc/rfc2003), [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).

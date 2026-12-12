@@ -1,30 +1,22 @@
 # VLAN·서브넷·브로드캐스트 도메인
 
-## 이 문서의 위치
-
-이 문서는 Ethernet 기반 Layer 2 전달에서 **망의 경계를 어떻게 나누고, 그 경계가 Layer 3의 Subnet과 어떻게 연결되는지**를 정리한다.
+## 0. 주제 개념지도
 
 ```text
-Ethernet / Layer 2 전달
-        ↓
-현재 문서
-Broadcast Domain / VLAN / Subnet 경계
-        ↓
-IP 주소 범위와 Routing
+├─ ① 개념 경계 → VLAN / Subnet / Broadcast Domain
+├─ ② 스위치와 브로드캐스트
+├─ ③ VLAN 분리
+├─ ④ Access / Trunk
+├─ ⑤ Subnet 주소 경계
+├─ ⑥ VLAN과 Subnet 대응
+├─ ⑦ Inter-VLAN Routing
+├─ ⑧ Gateway MAC
+├─ ⑨ 홉별 프레임 재구성
+├─ ⑩ 보안 경계
+└─ ⑪ 대표 오개념
 ```
 
-여기서 VLAN(Virtual LAN, 하나의 물리 Network를 여러 논리적 Layer 2 Network로 나누는 방식), Subnet, Broadcast Domain이 모두 `망을 나누는 것`처럼 보여 헷갈리는 지점을 풀어본다. 핵심은 **무엇을 기준으로 나누는지와 어느 Layer의 경계인지**를 구분하는 것이다.
-
-## 이 문서에서 되짚을 질문
-
-- VLAN과 Subnet은 둘 다 망을 나누는데 왜 서로 다른 개념인가?
-- Switch를 사용하면 Broadcast Domain도 자동으로 나뉘는가?
-- 서로 다른 VLAN의 단말은 왜 Router나 L3 Switch를 거쳐야 하는가?
-- 다른 Subnet의 목적지에 보낼 때 단말은 왜 목적지 MAC이 아니라 Gateway MAC을 찾는가?
-
----
-
-# 1. 가장 먼저 잡을 세 개념
+## 1. 가장 먼저 잡을 세 개념
 
 ```text
 브로드캐스트 도메인
@@ -41,7 +33,7 @@ Subnet
 
 ---
 
-# 2. Switch가 있다고 Broadcast Domain이 자동으로 나뉘는 것은 아니다
+## 2. Switch가 있다고 Broadcast Domain이 자동으로 나뉘는 것은 아니다
 
 일반적인 Layer 2 Switch는 목적지 MAC을 보고 Unicast Frame을 필요한 Port로 전달하지만, Broadcast Frame은 같은 VLAN의 여러 Port로 Flooding한다.
 
@@ -68,7 +60,7 @@ Broadcast Domain을 논리적으로 나누는 대표적인 방법이 VLAN이다.
 
 ---
 
-# 3. VLAN은 Layer 2 경계를 만든다
+## 3. VLAN은 Layer 2 경계를 만든다
 
 예를 들어 하나의 물리 Switch에 인사팀과 개발팀 PC가 모두 연결되어 있다고 하자.
 
@@ -109,9 +101,9 @@ Switch 1대에 VLAN 여러 개 가능
 
 ---
 
-# 4. Access Port와 Trunk Port
+## 4. Access Port와 Trunk Port
 
-## Access Port
+### Access Port
 
 보통 하나의 VLAN에 속한 단말을 연결한다. 일반적인 포트 기반 VLAN은 **스위치 포트에 VLAN ID를 설정**하므로, 연결된 PC의 MAC 주소를 사전에 등록할 필요가 없다. 스위치는 프레임의 출발지 MAC을 VLAN·포트와 함께 학습해 해당 VLAN 안에서 전달한다.
 
@@ -125,7 +117,7 @@ VLAN 10
 
 단말은 일반적으로 자신이 VLAN Tag를 직접 처리하지 않아도 된다.
 
-## Trunk Port
+### Trunk Port
 
 여러 VLAN의 Frame을 하나의 물리 Link로 전달해야 할 때 사용한다.
 
@@ -156,7 +148,7 @@ Trunk
 
 ---
 
-# 5. Subnet은 Layer 3 주소 경계다
+## 5. Subnet은 Layer 3 주소 경계다
 
 Subnet은 IP 주소와 Prefix를 기준으로 같은 Network인지 판단하는 Layer 3 개념이다.
 
@@ -191,7 +183,7 @@ Subnet
 
 ---
 
-# 6. 왜 실무에서는 VLAN 하나에 Subnet 하나를 자주 대응시키는가
+## 6. 왜 실무에서는 VLAN 하나에 Subnet 하나를 자주 대응시키는가
 
 정의상 VLAN과 Subnet은 별개지만 실제 Network 설계에서는 보통 경계를 맞춘다.
 
@@ -230,7 +222,7 @@ VLAN 20
 
 ---
 
-# 7. 서로 다른 VLAN은 왜 직접 통신하지 못하는가
+## 7. 서로 다른 VLAN은 왜 직접 통신하지 못하는가
 
 VLAN 10과 VLAN 20은 Layer 2에서 서로 다른 Network다.
 
@@ -264,7 +256,7 @@ Router 또는 L3 Switch가 각 VLAN 사이의 Layer 3 경계 역할을 한다.
 
 ---
 
-# 8. 다른 Subnet으로 보낼 때 왜 Gateway MAC을 찾는가
+## 8. 다른 Subnet으로 보낼 때 왜 Gateway MAC을 찾는가
 
 이 부분을 이해하면 Layer 2와 Layer 3 관계가 명확해진다.
 
@@ -312,7 +304,7 @@ Host A
 
 ---
 
-# 9. Router를 지나면 MAC은 바뀌고 IP 목적지는 유지된다
+## 9. Router를 지나면 MAC은 바뀌고 IP 목적지는 유지된다
 
 Host A에서 Gateway로 보낼 때:
 
@@ -354,7 +346,7 @@ Frame의 MAC 주소
 
 ---
 
-# 10. VLAN은 보안 장치 자체가 아니다
+## 10. VLAN은 보안 장치 자체가 아니다
 
 VLAN으로 Layer 2 Network를 분리하면 Traffic 범위와 Broadcast Domain은 나눌 수 있다.
 
@@ -380,7 +372,7 @@ VLAN은 **논리적 Network 분리의 기반**이지 Firewall 자체는 아니�
 
 ---
 
-# 11. 처음 헷갈리기 쉬운 부분
+## 11. 처음 헷갈리기 쉬운 부분
 
 ```text
 Switch = Broadcast Domain 분리?
@@ -404,33 +396,3 @@ VLAN = 보안?
 ```
 
 ---
-
-# 12. 기억 흐름
-
-```text
-하나의 물리 Switch에 여러 조직·망이 섞임
-        ↓
-Layer 2 Traffic을 논리적으로 분리하고 싶음
-        ↓
-VLAN
-        ↓
-VLAN별 Broadcast Domain 분리
-        ↓
-각 VLAN에 Layer 3 주소 범위 필요
-        ↓
-Subnet 설계
-        ↓
-실무에서는 보통 VLAN 1개 ↔ Subnet 1개
-        ↓
-다른 VLAN / Subnet으로 가야 함
-        ↓
-Default Gateway
-        ↓
-Router / L3 Switch가 Inter-VLAN Routing
-        ↓
-Link가 바뀔 때 Frame과 MAC 주소도 새로 구성
-```
-
-가장 중요한 한 문장:
-
-> **VLAN은 Layer 2의 논리적 분리, Subnet은 Layer 3의 주소 분리이며, 실제 Network에서는 두 경계를 맞추고 Router/L3 Switch가 그 사이를 연결한다.**

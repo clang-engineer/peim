@@ -1,33 +1,20 @@
 # 라우팅 원리와 RIP·OSPF·BGP
 
-## 이 문서의 위치
-
-이 문서는 IP 주소와 Subnet으로 나뉜 Network 사이에서 **어떤 경로로 Packet을 전달할지 결정하는 문제**를 다룬다.
+## 0. 주제 개념지도
 
 ```text
-IP 주소 / Subnet 경계
-        ↓
-현재 문서
-Routing / RIP / OSPF / BGP
-        ↓
-선택된 경로를 따라 Packet Forwarding
-        ↓
-TCP 등 종단 간 전송
+├─ ① 경로 선택 → 라우팅 테이블 / 최장 접두사 일치
+├─ ② 거리 벡터 → RIP / Bellman-Ford
+├─ ③ 링크 상태 → OSPF / Dijkstra
+├─ ④ 인터넷 규모 → AS 간 경로 교환
+├─ ⑤ 관리 경계 → AS
+├─ ⑥ 경로 벡터 → BGP
+├─ ⑦ 경로 선택 → 정책 / 속성
+├─ ⑧ 정책 확장 → Prefix / Community
+└─ ⑨ 대표 비교 → RIP / OSPF / BGP
 ```
 
-핵심은 Protocol 이름을 외우는 것이 아니라 **Network 규모와 관리 범위가 달라질 때 경로를 계산하고 교환하는 방식이 왜 달라지는지** 이해하는 것이다.
-
-## 이 문서에서 되짚을 질문
-
-- Router는 목적지까지의 전체 길을 알고 Packet을 보내는가?
-- Bellman-Ford와 Dijkstra의 차이가 Routing Protocol과 어떻게 연결되는가?
-- RIP와 OSPF까지 이해했는데 BGP는 왜 갑자기 전혀 다른 방식인가?
-- 인터넷 전체에 OSPF를 사용하면 왜 안 되는가?
-- AS는 정확히 무엇이고 왜 필요한가?
-- BGP는 왜 단순히 가장 짧은 경로를 선택하지 않는가?
-- 무한에 가까운 Internet 경로마다 어떻게 정책을 정할 수 있는가?
-
-## 라우팅이 필요한 이유
+## 1. 라우팅이 필요한 이유
 
 같은 Link 안에서는 MAC 주소로 Frame을 전달하지만 다른 Network로 가려면 Router가 목적지 IP에 맞는 다음 경로를 선택해야 한다.
 
@@ -58,7 +45,7 @@ Destination Network
 
 실제 Packet Forwarding은 이미 만들어진 Table을 조회하는 과정이다.
 
-## Distance Vector와 Bellman-Ford
+## 2. Distance Vector와 Bellman-Ford
 
 Distance Vector의 생각은 단순하다.
 
@@ -84,7 +71,7 @@ A에서 D까지
 
 RIP는 쉽게 말하면 **목적지까지 몇 개의 Router를 거치는가**를 중요한 거리 기준으로 본다.
 
-## Link State와 Dijkstra
+## 3. Link State와 Dijkstra
 
 이번에는 생각을 바꾼다.
 
@@ -114,7 +101,7 @@ Routing Table
 
 RIP가 "몇 Hop인가?"에 가깝다면 OSPF는 **전체 지도를 바탕으로 Cost가 가장 낮은 경로를 직접 계산한다.**
 
-## 여기서 왜 BGP가 갑자기 다른 방식인가
+## 4. 여기서 왜 BGP가 갑자기 다른 방식인가
 
 OSPF까지 보면 자연스럽게 이런 생각이 든다.
 
@@ -151,7 +138,7 @@ NAVER
 
 > **BGP가 필요한 핵심 이유 = Internet 규모의 확장성 + 조직별 독립적인 Routing Policy**
 
-## AS — Internet을 관리 단위로 추상화
+## 5. AS — Internet을 관리 단위로 추상화
 
 AS(Autonomous System, 하나의 관리 주체와 일관된 Routing Policy 아래 운영되는 Network 집합)는 Internet Routing의 중요한 관리 단위다.
 
@@ -177,7 +164,7 @@ AS A의 Router가 AS B 내부의 모든 Router와 Link 구조를 알 필요는 �
 
 이 계층화가 거대한 Internet을 관리할 수 있게 하는 중요한 추상화다.
 
-## BGP와 Path Vector
+## 6. BGP와 Path Vector
 
 BGP(Border Gateway Protocol, AS 사이에서 경로와 정책 정보를 교환하는 라우팅 프로토콜)는 AS 사이에서 목적지 Prefix까지 갈 수 있는 경로를 교환한다.
 
@@ -203,7 +190,7 @@ BGP
   + 우리 정책상 어떤 경로를 선호하는가?
 ```
 
-## 왜 BGP는 최단 경로만 고르지 않는가
+## 7. 왜 BGP는 최단 경로만 고르지 않는가
 
 Internet의 AS들은 독립적인 회사·기관일 수 있다. 그래서 경로에는 기술적 거리뿐 아니라 현실적인 운영 조건이 들어간다.
 
@@ -232,7 +219,7 @@ A가 AS 수로는 더 짧더라도 사업·운영 정책 때문에 B를 선택�
 
 > **BGP의 '좋은 경로'는 반드시 가장 짧은 경로가 아니라 조직의 Policy를 가장 잘 만족하는 경로다.**
 
-## 그럼 무한에 가까운 목적지마다 정책을 설정하는가
+## 8. 그럼 무한에 가까운 목적지마다 정책을 설정하는가
 
 아니다. 운영자가 Internet의 모든 IP 하나하나에 규칙을 작성하면 관리할 수 없다.
 
@@ -261,7 +248,7 @@ BGP Policy는 보통 다음처럼 **묶음 단위**로 적용한다.
 > **Policy의 의도 = AS를 운영하는 조직이 결정**  
 > **Policy의 실행 = BGP Router 설정이 수행**
 
-## RIP·OSPF·BGP 핵심 비교
+## 9. RIP·OSPF·BGP 핵심 비교
 
 | 구분 | RIP | OSPF | BGP |
 |---|---|---|---|
@@ -271,13 +258,3 @@ BGP Policy는 보통 다음처럼 **묶음 단위**로 적용한다.
 | 대표 판단 | Hop Count | Cost | Path Attribute + Policy |
 | 정보 관점 | 이웃이 알려주는 거리 | 내부 Topology 지도 | AS 단위 경로 |
 | 핵심 | 단순 | 빠른 수렴·정교한 내부 경로 | 확장성·정책 |
-
-## 이해 복원
-
-1. Router가 목적지 IP를 보고 다음 Hop을 선택하는 과정과 Routing Protocol의 역할은 어떻게 다른가?
-2. RIP는 왜 이웃의 거리 정보를 사용하고, OSPF는 왜 Link State DB를 만드는가?
-3. 인터넷 전체에 단일 OSPF 방식 대신 AS와 BGP가 필요한 이유는 무엇인가?
-4. BGP가 AS-PATH뿐 아니라 Policy와 Path Attribute를 고려하는 이유는?
-5. BGP 정책을 모든 IP별로 설정하지 않고 Prefix·Community 등 묶음으로 적용하는 이유는?
-
-이 질문을 설명할 수 있으면 [네트워크 개념지도](00-전체.md)에서 Routing의 위치를 다시 확인한다.

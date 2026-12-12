@@ -1,22 +1,17 @@
 # IPv4 주소 부족 대응·NAT/PAT·IPv6 전환
 
-IPv4의 주소 공간 부족에 대응하는 **기존 주소 효율화**와 **IPv6로 주소 공간 확대**를 비교한다. IP 주소 범위를 나누거나 단말에 주소를 할당하는 과정은 [IP 주소 설계·할당](IP-주소-NAT-DHCP-CIDR-VLSM.md)에서 먼저 본다.
+## 0. 주제 개념지도
 
 ```text
-IPv4 주소 부족
-├─ 기존 IPv4 효율화
-│  ├─ 사설 IP — 내부망마다 주소 재사용
-│  ├─ NAT/PAT — 주소·포트 변환과 공인 IP 공유
-│  └─ CIDR — 주소 할당·경로 집약 효율화
-└─ 주소 공간 확대
-   └─ IPv6 — 128bit
-      ├─ 주소 유형·사용 범위
-      └─ 기존 IPv4와 공존·전환
+├─ ① 주소 변환과 할당 → NAT / DHCP
+├─ ② 변환 방식 → Static / Dynamic / PAT
+├─ ③ 효과와 한계 → 주소 공유 / 종단 연결
+└─ ④ 주소 공간 확대 → IPv6 / 전환
 ```
 
-**복습 범위:** Topic 23 IP 주소 부족 해결(A) · 24 IPv6(A) · 25 IPv6 주소 구성·분류(B) · 28 NAT(A). 등급은 현재 잠정 학습등급표 기준이다.
+주소 설계와 할당은 [IP 주소 설계·할당](IP-주소-NAT-DHCP-CIDR-VLSM.md)을 참고한다.
 
-## NAT와 DHCP는 무엇이 다른가
+## 1. NAT와 DHCP는 무엇이 다른가
 
 NAT(Network Address Translation, Network 경계를 지나는 Packet의 IP 주소를 변환하는 방식)는 가정에서는 공유기의 DHCP Server 기능과 함께 동작하는 경우가 많아 두 기능이 하나처럼 느껴진다.
 
@@ -44,7 +39,7 @@ PC 192.168.0.10
 
 DHCP와 NAT는 서로 필수 관계가 아니다. 수동으로 사설 IP를 설정해도 NAT를 사용할 수 있고, DHCP로 공인 IP를 직접 받는 환경에서는 NAT 없이 통신할 수도 있다.
 
-## Static NAT / Dynamic NAT / PAT
+## 2. Static NAT / Dynamic NAT / PAT
 
 ### Static NAT
 
@@ -94,13 +89,13 @@ TCP/UDP 통신에는 Source Port와 Destination Port가 존재한다. 애플리�
 
 > **PAT가 가능한 핵심 = 연결을 IP뿐 아니라 Port까지 포함해 구분할 수 있기 때문**
 
-## NAT의 효과와 한계
+## 3. NAT의 효과와 한계
 
 NAT는 IPv4 주소 부족을 완화하지만 종단 간 직접 연결을 어렵게 하고 상태 추적, Port Forwarding, P2P, 일부 Protocol을 복잡하게 만든다.
 
 또한 NAT가 내부 주소를 외부에 직접 노출하지 않는 효과가 있다고 해서 Firewall을 대체하는 것은 아니다. NAT의 본질은 주소 변환이고 Firewall의 본질은 보안 정책에 따른 Traffic 허용·차단이다.
 
-## IPv4 주소 부족과 IPv6로 연결하기
+## 4. IPv4 주소 부족과 IPv6로 연결하기
 
 IPv4는 32bit 주소 공간의 한계 때문에 사설 IP + NAT가 광범위하게 사용된다. IPv6는 128bit 주소 공간으로 주소 부족 문제를 근본적으로 완화한다.
 
@@ -124,12 +119,3 @@ IPv4와 IPv6는 주소 길이만 다른 표기법이 아니라 패킷 구조가 
 IPv6 특징에서 QoS나 IPsec '지원'이라는 표현이 나오면 **기능을 활용할 구조와 표준이 마련되어 있다는 의미**로 이해한다. 아무 설정 없이 QoS나 암호화가 자동 적용된다는 뜻은 아니다.
 
 Flow Label 등은 QoS 처리에 활용할 수 있지만 IPv6 자체가 IntServ나 DiffServ 중 하나를 강제하는 것도 아니다. 실제 정책은 Network 운영자가 구성한다.
-
-
-
-## 핵심 인출
-
-- 사설 IP는 서로 다른 내부망에서 재사용 가능하지만 인터넷에서 그대로 라우팅되지 않는다.
-- NAT는 IP 주소 변환, PAT(NAPT)는 포트까지 이용한 변환으로 다수 연결이 공인 IP를 공유할 수 있게 한다.
-- IPv6는 주소 공간을 확장하지만 IPv4와 직접 호환되지 않아 Dual Stack·Tunneling·Translation 등 전환 방식이 필요하다.
-- NAT는 주소 변환이지 방화벽 자체가 아니며, IPv6도 보안·QoS가 자동 적용되는 것은 아니다.

@@ -43,14 +43,6 @@ VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 �
 
 ## 2. 터널링 원리 — 어떻게 사설 연결을 만드는가?
 
-```text
-사설 연결
-├─ 터널링 → 캡슐화·복원
-└─ 전달 대상
-   ├─ L2 VPN → 프레임 / 가상 링크
-   └─ L3 VPN → IP 패킷 / 라우팅
-```
-
 터널링은 원래 프레임이나 패킷을 다른 전달 형식으로 캡슐화해 공유망을 통과시키는 방식이다.
 
 ```text
@@ -128,24 +120,13 @@ PPTP : [ 외부 IP | GRE | PPP | 내부 IP | 데이터 ]
 L2TP : [ 외부 IP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
 ```
 
-PPTP는 별도 TCP 제어 연결과 확장 GRE를 사용한다. L2TPv2는 UDP 기반 제어·데이터 전달을 사용한다. 세 기술의 핵심은 PPP 프레임의 대리 전달이며, L2TP 자체는 암호화하지 않는다. PPTP의 MPPE는 취약하여 신규 사용에 적합하지 않다.
+PPTP(Point-to-Point Tunneling Protocol)는 별도 TCP 제어 연결과 확장 GRE를 사용한다. L2F(Layer 2 Forwarding)와 PPTP의 기술을 바탕으로 개발된 L2TP(Layer 2 Tunneling Protocol)v2는 UDP 기반 제어·데이터 전달을 사용한다. 세 기술의 핵심은 PPP 프레임의 대리 전달이며, L2TP 자체는 암호화하지 않는다. PPTP의 MPPE(Microsoft Point-to-Point Encryption)는 취약하여 신규 사용에 적합하지 않다.
 
 ## 4. IP 계층 보안(IPsec) — IP 패킷을 어떻게 보호하는가?
 
-```text
-IPsec
-├─ 패킷 보호
-│  ├─ AH(Authentication Header) : 인증·무결성 (기밀성 없음)
-│  └─ ESP(Encapsulating Security Payload) : 설정에 따라 기밀성·무결성·인증
-├─ 보호 범위
-│  ├─ Transport Mode : 원래 IP 헤더 유지, 상위 데이터 보호(AH는 일부 IP 헤더도 인증)
-│  └─ Tunnel Mode    : 원래 IP 패킷을 새 IP 패킷에 캡슐화
-└─ 보안 연결 협상 → IKE(Internet Key Exchange) / IKEv2 (키·SA 협상)
-```
-
 ### 보안 기능과 전달 방식
 
-IPsec은 PPP 링크를 재현하는 기술이 아니라 IP 계층 통신을 보호하는 독립적인 기술이다. 터널 모드에서는 PPP 없이 원본 IP 패킷을 직접 운반할 수 있다.
+IPsec(Internet Protocol Security)은 PPP 링크를 재현하는 기술이 아니라 IP 계층 통신을 보호하는 독립적인 기술이다. 터널 모드에서는 PPP 없이 원본 IP 패킷을 직접 운반할 수 있다.
 
 | 조합 | 인증·무결성 | 암호화 | 터널링 |
 |---|---|---|---|
@@ -164,7 +145,7 @@ ESP 전송  [ IP | ESP | 암호화(TCP | 데이터) | 인증값 ]
 ESP 터널  [ 외부 IP | ESP | 암호화(내부 IP | TCP | 데이터) | 인증값 ]
 ```
 
-AH는 암호화하지 않으며 외부 IP 헤더의 변경되지 않는 필드 등도 인증한다. ESP는 외부 IP 헤더를 인증하지 않는다. 위 그림은 세부 트레일러 등을 생략했다. AH는 NAT와 호환되기 어려워 현대 VPN에서는 ESP가 일반적이다.
+AH(Authentication Header)는 암호화하지 않으며 외부 IP 헤더의 변경되지 않는 필드 등도 인증한다. ESP(Encapsulating Security Payload)는 외부 IP 헤더를 인증하지 않는다. 위 그림은 세부 트레일러 등을 생략했다. AH는 NAT와 호환되기 어려워 현대 VPN에서는 ESP가 일반적이다.
 
 ### 터널 모드의 실제 전달 경로
 
@@ -194,7 +175,7 @@ HMAC(Hash-based Message Authentication Code)은 공유 비밀키와 해시를 �
 
 단순 해시와 달리 공격자가 비밀키 없이 올바른 검증값을 생성하기 어렵다. 무결성과 데이터 출처 인증을 함께 제공할 수 있다. 복호화 성공 자체가 인증을 뜻하지는 않는다. AES-GCM 같은 AEAD(Authenticated Encryption with Associated Data, 인증된 암호화)는 암호화와 무결성·출처 인증을 함께 제공한다.
 
-IKE는 PSK(Pre-Shared Key, 사전 공유 키) 또는 인증서 등을 이용해 상대를 인증하고, 알고리즘과 SA를 협상하며 Diffie-Hellman 등을 통해 공유 비밀 및 키를 도출한다. 비밀키 자체를 평문으로 보내는 것이 아니다. SA(Security Association)는 방향별 보안 매개변수이며 AH/ESP가 실제 패킷을 보호한다.
+IKE(Internet Key Exchange)는 PSK(Pre-Shared Key, 사전 공유 키) 또는 인증서 등을 이용해 상대를 인증하고, 알고리즘과 SA를 협상하며 Diffie-Hellman 등을 통해 공유 비밀 및 키를 도출한다. 비밀키 자체를 평문으로 보내는 것이 아니다. SA(Security Association)는 방향별 보안 매개변수이며 AH/ESP가 실제 패킷을 보호한다.
 
 ## 5. 구현 기술과 조합 — 터널링과 보호를 어떻게 실현하는가?
 
@@ -219,59 +200,25 @@ ESP 터널 단독
 
 RFC 3193은 ESP 전송 모드 지원을 필수로, 터널 모드 지원을 선택 사항으로 규정한다.
 
-```text
-L2TP/IPsec : L2TP/UDP/IP가 외부 헤더 구성 → ESP 전송으로 보호
-IPsec 단독 : ESP 터널 모드가 외부 헤더 구성 및 보호
-```
-
 두 방식 모두 외부 IP 헤더로 터널 종단까지 전달한다. 차이는 누가 터널링을 담당하는가이다. 그림은 NAT-T, ESP 트레일러 및 인증값을 생략한 개념도이며, ESP 암호화·무결성 적용을 전제로 한다.
 
 ### 대표 구현 기술과 관계
 
-터널링만 제공하는 기술과 통신 보호까지 제공하는 기술을 구분한다. GRE는 다양한 프로토콜을 IP로 감싸고, IP-in-IP는 IP 패킷을 다른 IP 패킷으로 감싼다. 둘 다 자체 암호화가 없어 보호가 필요하면 IPsec 등을 결합한다.
-
-TLS VPN은 TLS로 통신 상대를 인증하고 보호 채널을 구성하는 방식이다. OpenVPN은 가상 인터페이스(TUN은 IP 패킷, TAP은 이더넷 프레임)를 이용해 네트워크 트래픽을 전달한다. WireGuard는 공개키 기반 피어 인증과 암호화된 IP 패킷 전달을 UDP 위에서 제공한다. 아래 표는 구현 기술의 위치를 비교하기 위한 것이며 모든 기술의 상세 동작을 학습했다는 뜻은 아니다.
+터널링만 제공하는 기술과 통신 보호까지 제공하는 기술을 구분한다. TUN은 IP 패킷, TAP은 이더넷 프레임을 전달하는 가상 인터페이스다.
 
 | 기술 | 원어 | 역할 및 관계 |
 |---|---|---|
 | GRE | Generic Routing Encapsulation | 다양한 네트워크 프로토콜을 IP 위에 캡슐화. 자체 암호화 없음 |
 | IP-in-IP | IP encapsulation within IP | IP 패킷을 다른 IP 패킷에 캡슐화. 자체 암호화 없음 |
-| PPTP | Point-to-Point Tunneling Protocol | PPP 터널링과 MPPE(Microsoft Point-to-Point Encryption) 등을 결합한 구형 VPN. 보안 취약으로 신규 사용 비권장 |
-| L2F | Layer 2 Forwarding | 초기 PPP 터널링 기술. L2TP의 선행 기술 |
-| L2TP | Layer 2 Tunneling Protocol | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
 | L2TP/IPsec | 두 기술의 결합 | L2TP의 터널링과 IPsec의 통신 보호를 결합 |
 | IPsec | Internet Protocol Security | IP 패킷의 인증·무결성·기밀성을 제공하는 프로토콜군 |
 | SSTP | Secure Socket Tunneling Protocol | TLS(Transport Layer Security)로 보호되는 HTTPS 연결을 통해 PPP 전달 |
 | OpenVPN | — | TLS 기반 제어 채널과 암호화 데이터 채널. TUN(L3)·TAP(L2) 지원 |
 | WireGuard | — | UDP 기반 암호화 IP 터널(L3) |
 
-```text
-PPTP ─┐
-      ├─ 선행 기술 → L2TP ── IPsec과 결합 → L2TP/IPsec
-L2F ──┘
-
-TLS 기반 보호 → SSTP / OpenVPN
-독자 암호화 IP 터널 → WireGuard
-```
-
 초기 원격 접속 터널링, IP 계층 보호, TLS 기반 원격 접속, 경량 암호화 터널은 서로 다른 문제를 해결하며 발전했다. WireGuard가 IPsec이나 TLS VPN을 모두 대체한 것은 아니다.
 
 ## 6. 연결 구성 — 누구를 어떤 형태로 연결하는가?
-
-```text
-연결 구성
-├─ 연결 대상
-│  ├─ Remote Access → 사용자 ↔ 조직망
-│  └─ Site-to-Site → 망 ↔ 망
-└─ 연결 형태
-   ├─ Hub-and-Spoke → 중앙 허브 경유
-   └─ Mesh → 피어 간 직접 연결 지향
-```
-
-| 구분 | Remote Access | Site-to-Site |
-|---|---|---|
-| 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
-| 대표 목적 | 외부에서 내부 서비스 접근 | 지사 간 사설망 연결 |
 
 ```text
 Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
@@ -289,23 +236,11 @@ Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결
 
 WireGuard는 암호화 터널 프로토콜이며, Tailscale과 NetBird는 여기에 피어 탐색, 키 관리, 접근 정책 등을 결합한 솔루션이다.
 
-연결 대상과 형태는 아키텍처의 선택이며 프로토콜과 일대일로 대응하지 않는다. 같은 IPsec 터널 모드로도 다음 두 구성을 구현할 수 있다.
-
-```text
-Remote Access : 사용자 PC ═ IPsec ═ 게이트웨이 ─ 조직망
-Site-to-Site  : 사설망 A ─ 게이트웨이 ═ IPsec ═ 게이트웨이 ─ 사설망 B
-```
+연결 대상과 형태는 아키텍처의 선택이며 프로토콜과 일대일로 대응하지 않는다. 위 두 연결 구성 모두 IPsec 터널 모드로 구현할 수 있다.
 
 여러 지점의 게이트웨이를 중앙 허브에 연결하거나 피어 간 연결로 구성할 수도 있다. 프로토콜별 지원 범위와 적합한 용도는 별도로 고려한다.
 
 ## 7. 전달 정책과 운영 — 무엇을 전달하고 어떻게 통제하는가?
-
-```text
-트래픽 전달
-├─ 경로 선택 → 라우팅 / Full·Split Tunnel
-├─ SSH 터널링과 VPN의 경계 → 연결 전달 / 망 연결
-└─ 연결과 접근 권한 → VPN 인증 / 망 정책 / 서비스 인증·인가
-```
 
 대표적인 L3 클라이언트 VPN은 OS에 가상 인터페이스를 만들고 라우팅 정책으로 전달 범위를 결정한다.
 

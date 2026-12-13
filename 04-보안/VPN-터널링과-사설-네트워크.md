@@ -5,19 +5,22 @@
 ```text
 VPN — 공유망 위의 논리적 사설 연결
 ├─ ① 필요성 → 전용망 구축·운영 부담
-├─ ② 연결 구성
+├─ ② 터널링 원리 → 캡슐화·복원 / L2·L3
+├─ ③ L2 터널링 → PPP / PPTP·L2F / L2TP
+├─ ④ IP 계층 보안(IPsec)
+│  ├─ 보안 기능 → AH / ESP
+│  ├─ 전달 방식 → 전송 / 터널 모드
+│  └─ 사전 협상 → IKE / SA
+├─ ⑤ 구현 기술과 조합 → L2TP/IPsec / TLS / WireGuard
+├─ ⑥ 연결 구성
 │  ├─ 대상 → Remote Access / Site-to-Site
-│  └─ 형태 → Hub-and-Spoke / Mesh (제어·데이터 경로)
-├─ ③ 사설 연결 → 터널링 / L2·L3 VPN
-├─ ④ 트래픽 전달
-│  ├─ 경로 → 라우팅 / Full·Split Tunnel
-│  └─ 접근 경계 → 네트워크 정책 / 서비스 인증·인가
-└─ ⑤ 구현·보호 → GRE·IP-in-IP / PPTP·L2TP / IPsec / TLS / WireGuard
+│  └─ 형태 → Hub-and-Spoke / Mesh
+└─ ⑦ 전달 정책과 운영 → 라우팅 / 접근 제어 / MTU
 ```
 
-전달 대상·보호 방식·연결 구성·전달 정책은 서로 독립적인 분류축이다.
+전달 대상, 보호 방식, 연결 구성, 전달 정책은 서로 독립적인 분류축이다. 번호는 설명 순서이며 역사적 발전 순서를 뜻하지 않는다.
 
-## 1. 왜 VPN이 필요한가?
+## 1. 필요성
 
 떨어진 사용자나 네트워크를 전용선으로 연결하려면 구축·운영 비용이 든다.
 
@@ -27,40 +30,7 @@ VPN(Virtual Private Network)은 **공유망 위에 논리적 사설 연결을 �
 사설망 A ─ VPN 종단 ═ 공유망 위 논리적 연결 ═ VPN 종단 ─ 사설망 B
 ```
 
-## 2. 누구와 누구를 연결하는가?
-
-```text
-연결 구성
-├─ 연결 대상
-│  ├─ Remote Access → 사용자 ↔ 조직망
-│  └─ Site-to-Site → 망 ↔ 망
-└─ 연결 형태
-   ├─ Hub-and-Spoke → 중앙 허브 경유
-   └─ Mesh → 피어 간 직접 연결 지향
-```
-
-| 구분 | Remote Access | Site-to-Site |
-|---|---|---|
-| 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
-| 대표 목적 | 외부에서 내부 서비스 접근 | 지사 간 사설망 연결 |
-
-```text
-Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
-Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
-```
-
-### 어떤 형태로 연결하는가? — Hub-and-Spoke와 Mesh
-
-Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. 제어 경로(Control Plane)는 피어의 주소·공개키와 접근 정책을 관리하고, 데이터 경로(Data Plane)는 실제 패킷을 전달한다. 중앙 제어 서버가 있어도 데이터는 피어 간 직접 전달할 수 있다.
-
-```text
-기기 A ── 제어 정보 교환 ── 제어 서버 ── 제어 정보 교환 ── 기기 B
-기기 A ═══════════════ 암호화 데이터 직접 전달 ═══════════════ 기기 B
-```
-
-WireGuard는 암호화 터널 프로토콜이며, Tailscale과 NetBird는 여기에 피어 탐색, 키 관리, 접근 정책 등을 결합한 솔루션이다.
-
-## 3. 공유망 위에서 어떻게 사설 연결을 만드는가?
+## 2. 터널링 원리
 
 ```text
 사설 연결
@@ -90,7 +60,7 @@ VPN 종단
 
 터널링은 전달 경로를 구성하고, 암호화·무결성·인증은 각각 도청·변조·위장에 대응한다. **터널링 자체가 암호화를 보장하지는 않는다.**
 
-### 무엇을 터널링하는가? — L2 VPN과 L3 VPN
+### 전달 대상 — L2 VPN과 L3 VPN
 
 L2(Layer 2)는 데이터 링크 계층, L3(Layer 3)는 네트워크 계층이다.
 
@@ -110,7 +80,208 @@ MPLS(Multiprotocol Label Switching)는 레이블 기반 전달 기술로 L2 VPN(
 
 L2TPv2는 PPP(Point-to-Point Protocol) 프레임을, L2TPv3는 이더넷 등 다양한 L2 연결을 운반한다. 따라서 L2TP 기반 원격 접속이 항상 LAN 확장을 의미하지는 않는다.
 
-## 4. 실제 트래픽은 어떻게 전달되는가?
+## 3. L2 터널링
+
+회선 교환은 통화 동안 회선 자원을 확보하고, 패킷 교환은 전달 자원을 공유한다. 패킷 교환은 가상 회선과 데이터그램으로 구분된다. PPP는 교환 방식이 아니라 두 지점 사이의 L2 통신 규칙이다.
+
+```text
+PC ─ 모뎀 ═ 전화망(회선 교환) ═ 모뎀 ─ ISP ─ 인터넷
+ └──────────── PPP 링크 ──────────────┘
+```
+
+PPP(Point-to-Point Protocol)는 LCP로 링크를 협상하고, 필요시 PAP/CHAP으로 인증하며, NCP(IPCP 등)로 네트워크 계층 설정을 협상한다. 이후 IP 패킷을 PPP 프레임으로 전달한다. 전용선이나 전화 회선뿐 아니라 다른 전달망에서도 사용할 수 있다.
+
+인터넷이 보급되면서 회사에 직접 전화를 걸지 않고 기존 IP망 위에서 PPP 링크를 재현하려는 요구가 생겼다. 터널 종단이 PPP 프레임을 포장하고 상대 종단이 복원한다.
+
+```text
+PPTP (대표적인 단말 시작형)
+PC ─── ISP ─── 인터넷 ─── 회사 VPN 서버
+ └──────── PPTP 터널 ─────────┘
+ └──────── PPP 링크 ──────────┘
+
+L2F (대표적인 ISP 시작형)
+PC ─ 전화망 ─ ISP ─ 인터넷 ─ 회사 VPN 서버
+               └──── L2F 터널 ────┘
+ └──────────── PPP 링크 ──────────┘
+
+PPTP ─┐
+      ├─ L2TPv2 (두 구성 지원)
+L2F ──┘
+```
+
+PPTP도 ISP 측에서 시작할 수 있으므로 위 구분은 대표 구성이다. PPP 링크와 터널의 종단은 반드시 일치하지 않는다.
+
+```text
+PPP  : [ PPP | 내부 IP | 데이터 ]
+PPTP : [ 외부 IP | GRE | PPP | 내부 IP | 데이터 ]
+L2TP : [ 외부 IP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
+```
+
+PPTP는 별도 TCP 제어 연결과 확장 GRE를 사용한다. L2TPv2는 UDP 기반 제어·데이터 전달을 사용한다. 세 기술의 핵심은 PPP 프레임의 대리 전달이며, L2TP 자체는 암호화하지 않는다. PPTP의 MPPE는 취약하여 신규 사용에 적합하지 않다.
+
+## 4. IP 계층 보안(IPsec)
+
+```text
+IPsec
+├─ 패킷 보호
+│  ├─ AH(Authentication Header) : 인증·무결성 (기밀성 없음)
+│  └─ ESP(Encapsulating Security Payload) : 설정에 따라 기밀성·무결성·인증
+├─ 보호 범위
+│  ├─ Transport Mode : 원래 IP 헤더 유지, 상위 데이터 보호(AH는 일부 IP 헤더도 인증)
+│  └─ Tunnel Mode    : 원래 IP 패킷을 새 IP 패킷에 캡슐화
+└─ 보안 연결 협상 → IKE(Internet Key Exchange) / IKEv2 (키·SA 협상)
+```
+
+### 보안 기능과 전달 방식
+
+IPsec은 PPP 링크를 재현하는 기술이 아니라 IP 계층 통신을 보호하는 독립적인 기술이다. 터널 모드에서는 PPP 없이 원본 IP 패킷을 직접 운반할 수 있다.
+
+| 조합 | 인증·무결성 | 암호화 | 터널링 |
+|---|---|---|---|
+| AH 전송 | O | X | X |
+| AH 터널 | O | X | O |
+| ESP 전송 | O | O | X |
+| ESP 터널 | O | O | O |
+
+ESP는 암호화와 무결성 보호를 모두 적용한 일반적 구성 기준이다. 모드는 캡슐화 방식, AH/ESP는 보안 방식이다. 기능상 터널 모드는 보안 + 터널링으로 기억하되 전송 모드를 먼저 적용하는 것은 아니다.
+
+```text
+원본      [ IP | TCP | 데이터 ]
+AH 전송   [ IP | AH | TCP | 데이터 ]
+AH 터널   [ 외부 IP | AH | 내부 IP | TCP | 데이터 ]
+ESP 전송  [ IP | ESP | 암호화(TCP | 데이터) | 인증값 ]
+ESP 터널  [ 외부 IP | ESP | 암호화(내부 IP | TCP | 데이터) | 인증값 ]
+```
+
+AH는 암호화하지 않으며 외부 IP 헤더의 변경되지 않는 필드 등도 인증한다. ESP는 외부 IP 헤더를 인증하지 않는다. 위 그림은 세부 트레일러 등을 생략했다. AH는 NAT와 호환되기 어려워 현대 VPN에서는 ESP가 일반적이다.
+
+### 터널 모드의 실제 전달 경로
+
+```text
+PC A ─ 게이트웨이 A ═ 인터넷 ═ 게이트웨이 B ─ PC B
+          └──────── IPsec 터널 ────────┘
+
+내부 IP : 10.0.1.10 → 10.0.2.20
+외부 IP : 203.0.113.1 → 198.51.100.1
+```
+
+게이트웨이 A는 원본 패킷을 외부 IP 헤더로 감싸고, B는 검증·복원 후 내부 목적지로 라우팅한다. 외부 주소는 터널 종단 주소이지 PC에 새로 할당하는 주소가 아니다. 실제 라우팅 및 접근 정책도 필요하다. 전송 모드는 기존 IP 경로를 보호할 뿐 새 터널을 만들지 않는다.
+
+### 인증·무결성·키 협상
+
+- 기밀성: 내용을 읽지 못하게 한다.
+- 무결성: 변조된 패킷을 탐지하고 폐기한다.
+- 인증: 통신 상대 또는 데이터 출처를 검증한다.
+
+```text
+송신: HMAC(비밀키, 보호 대상 데이터) → 검증값
+수신: HMAC(비밀키, 수신 데이터)     → 재계산
+      두 검증값 비교 → 일치하면 수용, 불일치하면 폐기
+```
+
+단순 해시와 달리 공격자가 비밀키 없이 올바른 검증값을 생성하기 어렵다. 무결성과 데이터 출처 인증을 함께 제공할 수 있다. 복호화 성공 자체가 인증을 뜻하지는 않는다. AES-GCM 같은 AEAD는 암호화와 인증을 함께 제공한다.
+
+IKE는 PSK 또는 인증서 등을 이용해 상대를 인증하고, 알고리즘과 SA를 협상하며 Diffie-Hellman 등을 통해 공유 비밀 및 키를 도출한다. 비밀키 자체를 평문으로 보내는 것이 아니다. SA는 방향별 보안 매개변수이며 AH/ESP가 실제 패킷을 보호한다.
+
+## 5. 구현 기술과 조합
+
+### 왜 전송 모드인가? — 외부 IP 헤더의 관점
+
+핵심은 **L2TP가 이미 인터넷 전달에 필요한 외부 IP 헤더를 갖추고 있다는 것**이다.
+
+```text
+① 원본       [ 내부 IP | 데이터 ]
+② PPP        [ PPP | 내부 IP | 데이터 ]
+③ L2TP       [ 외부 IP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
+④ ESP 전송   [ 외부 IP | ESP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
+                              └──────── 암호화 범위 ────────────┘
+```
+
+④에서는 ③의 외부 IP 주소를 유지한다. 이 순서는 데이터 캡슐화 과정이며, 실제 연결 수립에서는 IKE로 IPsec 보호를 먼저 준비한 뒤 L2TP 제어 메시지를 보호한다. 수신 측은 ESP 검증·복호화 후 UDP/L2TP를 처리하고 PPP 프레임을 복원한다. 반대로 IPsec 단독 터널 모드는 외부 IP 헤더를 직접 추가한다.
+
+```text
+ESP 터널 단독
+[ 외부 IP | ESP | 암호화(내부 IP | 데이터) ]
+```
+
+RFC 3193은 ESP 전송 모드 지원을 필수로, 터널 모드 지원을 선택 사항으로 규정한다.
+
+```text
+L2TP/IPsec : L2TP/UDP/IP가 외부 헤더 구성 → ESP 전송으로 보호
+IPsec 단독 : ESP 터널 모드가 외부 헤더 구성 및 보호
+```
+
+두 방식 모두 외부 IP 헤더로 터널 종단까지 전달한다. 차이는 누가 터널링을 담당하는가이다. 그림은 NAT-T, ESP 트레일러 및 인증값을 생략한 개념도이며, ESP 암호화·무결성 적용을 전제로 한다.
+
+### 대표 구현 기술과 관계
+
+| 기술 | 원어 | 역할 및 관계 |
+|---|---|---|
+| GRE | Generic Routing Encapsulation | 다양한 네트워크 프로토콜을 IP 위에 캡슐화. 자체 암호화 없음 |
+| IP-in-IP | IP encapsulation within IP | IP 패킷을 다른 IP 패킷에 캡슐화. 자체 암호화 없음 |
+| PPTP | Point-to-Point Tunneling Protocol | PPP 터널링과 MPPE(Microsoft Point-to-Point Encryption) 등을 결합한 구형 VPN. 보안 취약으로 신규 사용 비권장 |
+| L2F | Layer 2 Forwarding | 초기 PPP 터널링 기술. L2TP의 선행 기술 |
+| L2TP | Layer 2 Tunneling Protocol | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
+| L2TP/IPsec | 두 기술의 결합 | L2TP의 터널링과 IPsec의 통신 보호를 결합 |
+| IPsec | Internet Protocol Security | IP 패킷의 인증·무결성·기밀성을 제공하는 프로토콜군 |
+| SSTP | Secure Socket Tunneling Protocol | TLS(Transport Layer Security)로 보호되는 HTTPS 연결을 통해 PPP 전달 |
+| OpenVPN | — | TLS 기반 제어 채널과 암호화 데이터 채널. TUN(L3)·TAP(L2) 지원 |
+| WireGuard | — | UDP 기반 암호화 IP 터널(L3) |
+
+```text
+PPTP ─┐
+      ├─ 선행 기술 → L2TP ── IPsec과 결합 → L2TP/IPsec
+L2F ──┘
+
+TLS 기반 보호 → SSTP / OpenVPN
+독자 암호화 IP 터널 → WireGuard
+```
+
+초기 원격 접속 터널링, IP 계층 보호, TLS 기반 원격 접속, 경량 암호화 터널은 서로 다른 문제를 해결하며 발전했다. WireGuard가 IPsec이나 TLS VPN을 모두 대체한 것은 아니다.
+
+## 6. 연결 구성
+
+```text
+연결 구성
+├─ 연결 대상
+│  ├─ Remote Access → 사용자 ↔ 조직망
+│  └─ Site-to-Site → 망 ↔ 망
+└─ 연결 형태
+   ├─ Hub-and-Spoke → 중앙 허브 경유
+   └─ Mesh → 피어 간 직접 연결 지향
+```
+
+| 구분 | Remote Access | Site-to-Site |
+|---|---|---|
+| 연결 대상 | 사용자 단말 ↔ 조직망 | 네트워크 ↔ 네트워크 |
+| 대표 목적 | 외부에서 내부 서비스 접근 | 지사 간 사설망 연결 |
+
+```text
+Remote Access : Laptop ═ VPN ═ Gateway ─ 조직망
+Site-to-Site  : 본사망 ─ Gateway ═ VPN ═ Gateway ─ 지사망
+```
+
+### 연결 형태 — Hub-and-Spoke와 Mesh
+
+Hub-and-Spoke는 중앙 허브를 경유하고, Mesh는 피어 간 직접 연결을 지향한다. 직접 연결이 어려우면 중계 서버를 사용할 수 있다. 제어 경로(Control Plane)는 피어의 주소·공개키와 접근 정책을 관리하고, 데이터 경로(Data Plane)는 실제 패킷을 전달한다. 중앙 제어 서버가 있어도 데이터는 피어 간 직접 전달할 수 있다.
+
+```text
+기기 A ── 제어 정보 교환 ── 제어 서버 ── 제어 정보 교환 ── 기기 B
+기기 A ═══════════════ 암호화 데이터 직접 전달 ═══════════════ 기기 B
+```
+
+WireGuard는 암호화 터널 프로토콜이며, Tailscale과 NetBird는 여기에 피어 탐색, 키 관리, 접근 정책 등을 결합한 솔루션이다.
+
+연결 대상과 형태는 아키텍처의 선택이며 프로토콜과 일대일로 대응하지 않는다. 같은 IPsec 터널 모드로도 다음 두 구성을 구현할 수 있다.
+
+```text
+Remote Access : 사용자 PC ═ IPsec ═ 게이트웨이 ─ 조직망
+Site-to-Site  : 사설망 A ─ 게이트웨이 ═ IPsec ═ 게이트웨이 ─ 사설망 B
+```
+
+여러 지점의 게이트웨이를 중앙 허브에 연결하거나 피어 간 연결로 구성할 수도 있다. 프로토콜별 지원 범위와 적합한 용도는 별도로 고려한다.
+
+## 7. 전달 정책과 운영
 
 ```text
 트래픽 전달
@@ -166,203 +337,10 @@ VPN 인증 → 연결 허용
 
 VPN 연결 성공은 목적지 도달이나 서비스 사용 권한을 보장하지 않는다.
 
-## 5. 터널링만으로 안전한가? — 구현 기술과 IPsec
-
-```text
-구현·보호
-├─ 대표 구현 기술과 관계
-│  ├─ 일반 캡슐화 → GRE / IP-in-IP
-│  ├─ PPP 터널링 → PPTP / L2F / L2TP
-│  ├─ IP 계층 보호 → IPsec (L2TP와 결합 가능)
-│  ├─ TLS 기반 → SSTP / OpenVPN
-│  └─ 암호화 IP 터널 → WireGuard
-├─ IPsec의 핵심 구성 → AH·ESP / 보호 모드 / IKE
-└─ 적용과 한계 → MTU / 처리 부담 / 키 관리
-```
-
-전달 대상과 별개로 터널을 구현하고 보호할 기술을 선택한다.
-
-IPsec은 VPN 자체가 아니라 IP 패킷을 보호하는 프로토콜군이다. 터널링과 보호 기능은 서로 다른 기술을 결합하거나 하나의 프로토콜에서 제공할 수 있다.
-
-### PPP에서 L2 터널링으로 — 등장 배경
-
-회선 교환은 통화 동안 회선 자원을 확보하고, 패킷 교환은 전달 자원을 공유한다. 패킷 교환은 가상 회선과 데이터그램으로 구분된다. PPP는 교환 방식이 아니라 두 지점 사이의 L2 통신 규칙이다.
-
-```text
-PC ─ 모뎀 ═ 전화망(회선 교환) ═ 모뎀 ─ ISP ─ 인터넷
- └──────────── PPP 링크 ──────────────┘
-```
-
-PPP(Point-to-Point Protocol)는 LCP로 링크를 협상하고, 필요시 PAP/CHAP으로 인증하며, NCP(IPCP 등)로 네트워크 계층 설정을 협상한다. 이후 IP 패킷을 PPP 프레임으로 전달한다. 전용선이나 전화 회선뿐 아니라 다른 전달망에서도 사용할 수 있다.
-
-인터넷이 보급되면서 회사에 직접 전화를 걸지 않고 기존 IP망 위에서 PPP 링크를 재현하려는 요구가 생겼다. 터널 종단이 PPP 프레임을 포장하고 상대 종단이 복원한다.
-
-```text
-PPTP (대표적인 단말 시작형)
-PC ─── ISP ─── 인터넷 ─── 회사 VPN 서버
- └──────── PPTP 터널 ─────────┘
- └──────── PPP 링크 ──────────┘
-
-L2F (대표적인 ISP 시작형)
-PC ─ 전화망 ─ ISP ─ 인터넷 ─ 회사 VPN 서버
-               └──── L2F 터널 ────┘
- └──────────── PPP 링크 ──────────┘
-
-PPTP ─┐
-      ├─ L2TPv2 (두 구성 지원)
-L2F ──┘
-```
-
-PPTP도 ISP 측에서 시작할 수 있으므로 위 구분은 대표 구성이다. PPP 링크와 터널의 종단은 반드시 일치하지 않는다.
-
-```text
-PPP  : [ PPP | 내부 IP | 데이터 ]
-PPTP : [ 외부 IP | GRE | PPP | 내부 IP | 데이터 ]
-L2TP : [ 외부 IP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
-```
-
-PPTP는 별도 TCP 제어 연결과 확장 GRE를 사용한다. L2TPv2는 UDP 기반 제어·데이터 전달을 사용한다. 세 기술의 핵심은 PPP 프레임의 대리 전달이며, L2TP 자체는 암호화하지 않는다. PPTP의 MPPE는 취약하여 신규 사용에 적합하지 않다.
-
-### 대표 구현 기술과 관계
-
-| 기술 | 원어 | 역할 및 관계 |
-|---|---|---|
-| GRE | Generic Routing Encapsulation | 다양한 네트워크 프로토콜을 IP 위에 캡슐화. 자체 암호화 없음 |
-| IP-in-IP | IP encapsulation within IP | IP 패킷을 다른 IP 패킷에 캡슐화. 자체 암호화 없음 |
-| PPTP | Point-to-Point Tunneling Protocol | PPP 터널링과 MPPE(Microsoft Point-to-Point Encryption) 등을 결합한 구형 VPN. 보안 취약으로 신규 사용 비권장 |
-| L2F | Layer 2 Forwarding | 초기 PPP 터널링 기술. L2TP의 선행 기술 |
-| L2TP | Layer 2 Tunneling Protocol | PPTP·L2F의 기술을 바탕으로 PPP 터널링 제공. 자체 암호화 없음 |
-| L2TP/IPsec | 두 기술의 결합 | L2TP의 터널링과 IPsec의 통신 보호를 결합 |
-| IPsec | Internet Protocol Security | IP 패킷의 인증·무결성·기밀성을 제공하는 프로토콜군 |
-| SSTP | Secure Socket Tunneling Protocol | TLS(Transport Layer Security)로 보호되는 HTTPS 연결을 통해 PPP 전달 |
-| OpenVPN | — | TLS 기반 제어 채널과 암호화 데이터 채널. TUN(L3)·TAP(L2) 지원 |
-| WireGuard | — | UDP 기반 암호화 IP 터널(L3) |
-
-```text
-PPTP ─┐
-      ├─ 선행 기술 → L2TP ── IPsec과 결합 → L2TP/IPsec
-L2F ──┘
-
-TLS 기반 보호 → SSTP / OpenVPN
-독자 암호화 IP 터널 → WireGuard
-```
-
-초기 원격 접속 터널링, IP 계층 보호, TLS 기반 원격 접속, 경량 암호화 터널은 서로 다른 문제를 해결하며 발전했다. WireGuard가 IPsec이나 TLS VPN을 모두 대체한 것은 아니다.
-
-### IPsec의 핵심 구성
-
-```text
-IPsec
-├─ 패킷 보호
-│  ├─ AH(Authentication Header) : 인증·무결성 (기밀성 없음)
-│  └─ ESP(Encapsulating Security Payload) : 설정에 따라 기밀성·무결성·인증
-├─ 보호 범위
-│  ├─ Transport Mode : 원래 IP 헤더 유지, 상위 데이터 보호(AH는 일부 IP 헤더도 인증)
-│  └─ Tunnel Mode    : 원래 IP 패킷을 새 IP 패킷에 캡슐화
-└─ 보안 연결 협상 → IKE(Internet Key Exchange) / IKEv2 (키·SA 협상)
-```
-
-SA(Security Association)는 알고리즘과 키 등 보안 매개변수의 집합이다. IKEv2는 SA를 협상하며, 실제 패킷 보호는 AH 또는 ESP가 담당한다.
-
-### IPsec의 두 독립적인 분류축
-
-IPsec은 PPP 링크를 재현하는 기술이 아니라 IP 계층 통신을 보호하는 독립적인 기술이다. 터널 모드에서는 PPP 없이 원본 IP 패킷을 직접 운반할 수 있다.
-
-| 조합 | 인증·무결성 | 암호화 | 터널링 |
-|---|---|---|---|
-| AH 전송 | O | X | X |
-| AH 터널 | O | X | O |
-| ESP 전송 | O | O | X |
-| ESP 터널 | O | O | O |
-
-ESP는 암호화와 무결성 보호를 모두 적용한 일반적 구성 기준이다. 모드는 캡슐화 방식, AH/ESP는 보안 방식이다. 기능상 터널 모드는 보안 + 터널링으로 기억하되 전송 모드를 먼저 적용하는 것은 아니다.
-
-```text
-원본      [ IP | TCP | 데이터 ]
-AH 전송   [ IP | AH | TCP | 데이터 ]
-AH 터널   [ 외부 IP | AH | 내부 IP | TCP | 데이터 ]
-ESP 전송  [ IP | ESP | 암호화(TCP | 데이터) | 인증값 ]
-ESP 터널  [ 외부 IP | ESP | 암호화(내부 IP | TCP | 데이터) | 인증값 ]
-```
-
-AH는 암호화하지 않으며 외부 IP 헤더의 변경되지 않는 필드 등도 인증한다. ESP는 외부 IP 헤더를 인증하지 않는다. 위 그림은 세부 트레일러 등을 생략했다. AH는 NAT와 호환되기 어려워 현대 VPN에서는 ESP가 일반적이다.
-
-### 터널 모드의 실제 전달 경로
-
-```text
-PC A ─ 게이트웨이 A ═ 인터넷 ═ 게이트웨이 B ─ PC B
-          └──────── IPsec 터널 ────────┘
-
-내부 IP : 10.0.1.10 → 10.0.2.20
-외부 IP : 203.0.113.1 → 198.51.100.1
-```
-
-게이트웨이 A는 원본 패킷을 외부 IP 헤더로 감싸고, B는 검증·복원 후 내부 목적지로 라우팅한다. 외부 주소는 터널 종단 주소이지 PC에 새로 할당하는 주소가 아니다. 실제 라우팅 및 접근 정책도 필요하다. 전송 모드는 기존 IP 경로를 보호할 뿐 새 터널을 만들지 않는다.
-
-### 인증·무결성·키 협상
-
-- 기밀성: 내용을 읽지 못하게 한다.
-- 무결성: 변조된 패킷을 탐지하고 폐기한다.
-- 인증: 통신 상대 또는 데이터 출처를 검증한다.
-
-```text
-송신: HMAC(비밀키, 보호 대상 데이터) → 검증값
-수신: HMAC(비밀키, 수신 데이터)     → 재계산
-      두 검증값 비교 → 일치하면 수용, 불일치하면 폐기
-```
-
-단순 해시와 달리 공격자가 비밀키 없이 올바른 검증값을 생성하기 어렵다. 무결성과 데이터 출처 인증을 함께 제공할 수 있다. 복호화 성공 자체가 인증을 뜻하지는 않는다. AES-GCM 같은 AEAD는 암호화와 인증을 함께 제공한다.
-
-IKE는 PSK 또는 인증서 등을 이용해 상대를 인증하고, 알고리즘과 SA를 협상하며 Diffie-Hellman 등을 통해 공유 비밀 및 키를 도출한다. 비밀키 자체를 평문으로 보내는 것이 아니다. SA는 방향별 보안 매개변수이며 AH/ESP가 실제 패킷을 보호한다.
-
-### L2TP/IPsec과 IPsec 단독 비교
-
-```text
-L2TP + ESP 전송
-[ 외부 IP | ESP | 암호화(UDP | L2TP | PPP | 내부 IP | 데이터) ]
-
-ESP 터널 단독
-[ 외부 IP | ESP | 암호화(내부 IP | 데이터) ]
-```
-
-L2TP가 이미 터널링하므로 일반적인 L2TP/IPsec 구성은 ESP 전송 모드로 보안을 추가한다. IPsec 단독 터널 모드는 L3 터널링과 보안을 함께 제공한다. IPsec 단독 전송 모드는 기존 IP 통신 보호에 사용한다.
-
-#### 왜 전송 모드인가? — 외부 IP 헤더의 관점
-
-핵심은 **L2TP가 이미 인터넷 전달에 필요한 외부 IP 헤더를 갖추고 있다는 것**이다.
-
-```text
-① 원본       [ 내부 IP | 데이터 ]
-② PPP        [ PPP | 내부 IP | 데이터 ]
-③ L2TP       [ 외부 IP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
-④ ESP 전송   [ 외부 IP | ESP | UDP | L2TP | PPP | 내부 IP | 데이터 ]
-                              └──────── 암호화 범위 ────────────┘
-```
-
-④에서는 ③의 외부 IP 주소를 유지한다. 수신 측은 ESP 검증·복호화 후 UDP/L2TP를 처리하고 PPP 프레임을 복원한다. 반대로 IPsec 단독 터널 모드는 외부 IP 헤더를 직접 추가한다.
-
-```text
-L2TP/IPsec : L2TP/UDP/IP가 외부 헤더 구성 → ESP 전송으로 보호
-IPsec 단독 : ESP 터널 모드가 외부 헤더 구성 및 보호
-```
-
-두 방식 모두 외부 IP 헤더로 터널 종단까지 전달한다. 차이는 누가 터널링을 담당하는가이다. 그림은 NAT-T, ESP 트레일러 및 인증값을 생략한 개념도이며, ESP 암호화·무결성 적용을 전제로 한다.
-
-### 인출 복습
-
-| 요구사항 | 대표 구성 |
-|---|---|
-| 기존 통신에서 인증·무결성만 필요 | AH 전송 (ESP 무결성 전용도 가능) |
-| 기존 통신에서 암호화까지 필요 | ESP 전송 |
-| 사설망 간 대리 전달과 암호화 필요 | ESP 터널 |
-| 기존 L2TP 터널에 암호화 추가 | ESP 전송 |
-
-핵심: 터널링은 전달, 암호화는 기밀성, 인증·무결성은 신뢰 검증이다. L2 터널링과 IPsec은 역사적으로 독립적인 기술 계열이다.
-
-참조: [PPP RFC 1661](https://www.rfc-editor.org/rfc/rfc1661), [PPTP RFC 2637](https://www.rfc-editor.org/rfc/rfc2637), [L2F RFC 2341](https://www.rfc-editor.org/rfc/rfc2341), [AH RFC 4302](https://www.rfc-editor.org/rfc/rfc4302), [ESP RFC 4303](https://www.rfc-editor.org/rfc/rfc4303), [L2TP/IPsec RFC 3193](https://www.rfc-editor.org/rfc/rfc3193).
-
 ### 적용과 한계
 
 캡슐화는 패킷 크기를 늘려 MTU(Maximum Transmission Unit, 최대 전송 단위) 문제를 일으킬 수 있다. 암호화 처리와 중앙 게이트웨이는 병목이 될 수 있으며, 키와 접근 정책 관리도 필요하다.
 
 참조: [GRE RFC 2784](https://www.rfc-editor.org/rfc/rfc2784), [IP-in-IP RFC 2003](https://www.rfc-editor.org/rfc/rfc2003), [L2TP RFC 2661](https://www.rfc-editor.org/rfc/rfc2661), [L2TPv3 RFC 3931](https://www.rfc-editor.org/rfc/rfc3931), [IPsec RFC 4301](https://www.rfc-editor.org/rfc/rfc4301), [IKEv2 RFC 7296](https://www.rfc-editor.org/rfc/rfc7296), [VPLS RFC 4762](https://www.rfc-editor.org/rfc/rfc4762), [WireGuard](https://www.wireguard.com/).
+
+참조: [PPP RFC 1661](https://www.rfc-editor.org/rfc/rfc1661), [PPTP RFC 2637](https://www.rfc-editor.org/rfc/rfc2637), [L2F RFC 2341](https://www.rfc-editor.org/rfc/rfc2341), [AH RFC 4302](https://www.rfc-editor.org/rfc/rfc4302), [ESP RFC 4303](https://www.rfc-editor.org/rfc/rfc4303), [L2TP/IPsec RFC 3193](https://www.rfc-editor.org/rfc/rfc3193).

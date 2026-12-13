@@ -35,11 +35,10 @@ Read-Write Lock과 DB S/X Lock의 기본 호환성(동일 자원, 서로 다른 
 
 예: OS에서는 공유 변수의 수정 구간을 Mutex로 보호한다. DB에서는 동일 행에 대한 충돌하는 변경을 X Lock으로 조율할 수 있다. DB의 2PL은 잠금 획득·해제 순서를 규정하는 프로토콜이며, Mutex와 같은 단일 잠금 수단이 아니다. MVCC에서는 일반 읽기가 쓰기 잠금과 충돌하지 않을 수 있으며 구체적인 동작은 DB와 격리 수준에 따라 달라진다. Spinlock은 대기 방식, RW Lock은 접근 모드라는 서로 다른 분류축이다.
 
-
 ## 백지복습
 
 - Mutex와 Binary Semaphore의 소유권 차이는?
 - OS RW Lock과 DB S/X Lock의 공통 원리 및 보호 범위 차이는?
 - DB 2PL은 개별 잠금인가, 잠금 관리 프로토콜인가?
 
-관련 학습: [동기화·일관성·복제·무효화](Synchronization-Consistency-Coherence.md) · [동시성과 자원 공유](../02-운영체제/02-동시성-자원공유.md)
+관련 학습: [동기화·일관성·복제·무효화](Synchronization-Consistency-Coherence.md)

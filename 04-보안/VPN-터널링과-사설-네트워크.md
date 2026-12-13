@@ -136,6 +136,20 @@ OS 라우팅 테이블
 
 Full Tunnel은 기본 경로까지 VPN으로 지정하고, Split Tunnel은 예를 들어 회사망 경로만 VPN으로 지정한다.
 
+### Mesh VPN의 라우팅 활용 사례
+
+```text
+기본 피어 연결 : 단말 ═ VPN ═ 등록 기기
+Subnet Router  : 단말 ═ VPN ═ 게이트웨이 ─ 사설망
+Exit Node      : 단말 ═ VPN ═ 게이트웨이 ─ 인터넷
+```
+
+Tailscale의 Subnet Router는 지정된 서브넷으로의 경로를 제공하고, Exit Node는 일반 인터넷 트래픽의 기본 경로를 제공한다. 각각 Split Tunnel과 Full Tunnel의 대표적인 활용 사례다. 기존 Tailnet 경로와 로컬 접근 예외는 별도로 적용될 수 있다.
+
+Exit Node를 경유하면 외부 서비스에는 일반적으로 출구 네트워크의 공인 IP가 보인다. 이는 IP 위조가 아니라 라우팅과 NAT(Network Address Translation, 네트워크 주소 변환)의 결과다. 경로 광고·승인과 접근 정책은 별개의 제어 절차이며, 터널 연결만으로 모든 목적지에 접근할 수 있는 것은 아니다.
+
+참조: [Subnet Router](https://tailscale.com/kb/1019/subnets), [Exit Node](https://tailscale.com/kb/1103/exit-nodes).
+
 ### SSH 터널링과 VPN의 경계
 
 일반적인 SSH 포트 포워딩은 특정 TCP 연결이나 SOCKS 프록시를 SSH 채널로 전달한다. VPN은 네트워크 트래픽을 위한 논리적 경로를 제공한다. 자세한 동작은 [SSH 터널링과 포트 포워딩](SSH-Tunneling-Port-Forwarding.md)을 참고한다.

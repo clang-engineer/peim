@@ -9,7 +9,7 @@
 └─ ④ 주소 공간 확대 → IPv6 / 전환
 ```
 
-주소 설계와 할당은 [IP 주소 설계·할당](IP-주소-NAT-DHCP-CIDR-VLSM.md)을 참고한다.
+주소 설계와 할당은 [IP 주소 설계·할당](IP-주소-DHCP-CIDR-VLSM.md)을 참고한다.
 
 ## 1. NAT와 DHCP는 무엇이 다른가
 

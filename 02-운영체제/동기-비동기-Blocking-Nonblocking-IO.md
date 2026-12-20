@@ -2,7 +2,7 @@
 
 > 핵심 질문: **I/O 요청의 완료를 어떻게 다루며, 호출한 실행 흐름은 언제 대기하는가?**
 >
-> 관련 개념: [I/O 처리 방식](../01-컴퓨터-구조/IO-처리-방식.md) · [I/O Multiplexing · Event Loop · Reactor](IO-Multiplexing-EventLoop-Reactor.md) · [Socket과 서버 I/O](../03-네트워크/_보충학습/Socket-서버-IO.md)
+> 관련 개념: [입출력](../01-컴퓨터-구조/04-입출력.md) · [I/O Multiplexing · Event Loop · Reactor](IO-Multiplexing-EventLoop-Reactor.md) · [Socket과 서버 I/O](../03-네트워크/_보충학습/Socket-서버-IO.md)
 
 ## 1. 큰 그림 — 서로 다른 세 질문
 

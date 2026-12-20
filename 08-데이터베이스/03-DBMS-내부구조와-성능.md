@@ -169,9 +169,7 @@ Index
 
 **인덱스 밀도:** Dense는 모든 탐색 키 값에, Sparse는 일부 대표 키에 엔트리를 둔다.
 
-→ [탐색트리와 DB 인덱스](탐색트리와-DB인덱스-BTree-BPlusTree-BStarTree-TTree.md): B-Tree 계열의 균형·분기·범위 탐색과 T-Tree 비교.
-
-→ [B-Tree·Clustered·Nonclustered 인덱스](BTree-클러스터드-넌클러스터드-인덱스.md): Leaf, 실제 Row 조직, Locator의 관계.
+→ [DB 인덱스](DB-인덱스.md): 탐색 방식, 데이터 저장 관계, 키 구성, Lookup·Covering과 DBMS별 구현.
 
 ### 2.3 파티션
 

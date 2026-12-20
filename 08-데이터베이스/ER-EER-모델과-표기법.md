@@ -1,65 +1,27 @@
-# ER · EER 모델과 Diagram 표기법
+# ER·EER 모델 개념지도
 
-## 이 문서의 개념지도
+모델은 업무 의미를, 설계 단계는 구체화 수준을, 표기법은 표현 방식을 나타낸다.
+
+## 0. 전체 구조
 
 ```text
-업무 요구사항
-   ↓ 무엇을 표현하는가?
-ER Model → Entity · Attribute · Relationship
-   ├─ 관계 제약 → Cardinality / Participation
-   └─ 표현 확장 → EER: Supertype / Subtype · ISA
-   ↓ 어느 수준까지 구체화하는가?
-개념 모델 → 논리 모델 → 물리 모델
-
-[별개의 축: 어떻게 그리는가?]
-Chen / Crow's Foot / IDEF1X / UML Class Diagram
-→ 모델링 단계나 ER·EER 자체와 1:1 대응하지 않음
+ER·EER 모델
+├─ ① 설계 수준 → 개념 / 논리 / 물리
+├─ ② ER → Entity / Attribute / Relationship / 제약
+├─ ③ EER → Supertype·Subtype / 배타·중첩 / 전체·부분
+└─ ④ 표기와 변환 → Chen / Crow's Foot / IDEF1X / 관계형 변환
 ```
 
-| 구분 | 빠른 복습 단서 |
-|---|---|
-| ER | Entity(대상) · Attribute(속성) · Relationship(관계) |
-| 관계 제약 | Cardinality(몇 개와 연결?) · Participation(반드시 참여?) |
-| EER | Supertype / Subtype · ISA로 공통·특수 속성 표현 |
-| 설계 수준 | 개념(업무 의미) → 논리(관계·Key) → 물리(Table·Index) |
-| 표기법 | Chen(도형), Crow's Foot(관계선), IDEF1X(식별 관계) — 모델 자체와 구분 |
+## 1. 설계 수준
 
-**복습 단서:** 모델은 **무엇을 표현하는가**, 모델링 단계는 **얼마나 구체화하는가**, 표기법은 **어떻게 그리는가**의 질문이다.
-
-이 지도는 본문을 읽기 전 핵심 개념의 **위치·관계·구분 기준**을 확인하는 인출 좌표다. 세부 원리와 예외는 아래에서 설명한다.
-
-
-## 이 문서에서 되짚을 질문
-
-- ER Model과 ER Diagram은 어떻게 다른가?
-- Entity·Attribute·Relationship와 Cardinality·Participation은 무엇을 표현하는가?
-- EER가 추가하는 Supertype·Subtype은 무엇인가?
-- Chen·Crow's Foot·IDEF1X는 모델의 종류인가, 표기법인가?
-- UML Class Diagram과 어디서 겹치고 어디서 다른가?
-
-## 1. 전체 좌표 — 모델링 단계와 표기법을 구분한다
+```text
+설계
+├─ 개념 → 업무 의미·개체·관계
+├─ 논리 → 속성·Key·제약·정규화
+└─ 물리 → Table·타입·Index
+```
 
 업무 데이터의 의미를 파악하고 관계형 DB에 구현하기까지는 **모델링의 상세 수준**이 달라진다. Chen·Crow's Foot·IDEF1X는 이 과정에서 사용할 수 있는 **Diagram 표기법**이며, 모델링 단계와 1:1로 대응하지 않는다.
-
-```text
-[무엇을 모델링하는가? — 설계 수준]
-업무 요구사항
-    ↓
-개념 모델 → 업무 Entity · Relationship · 주요 제약
-    ↓
-논리 모델 → Attribute · 식별자 · 정규화 · 관계 제약
-    ↓
-물리 모델 → Table · Column · PK/FK · 자료형 · Index
-
-[어떻게 그리는가? — 표기법]
-Chen        → 사각형 Entity / 마름모 Relationship / 타원 Attribute
-Crow's Foot → 개체 상자 / 갈퀴·원·막대 관계선
-IDEF1X      → Key / 식별·비식별 관계
-
-[무엇을 표현할 수 있는가? — 모델]
-ER  → Entity · Attribute · Relationship · 관계 제약
-EER → ER + Supertype/Subtype · Generalization/Specialization 등
-```
 
 일반적으로 **Chen은 개념 모델링에서**, **Crow's Foot과 IDEF1X는 논리·물리 모델링에서** 자주 보지만, 사용 단계가 고정된 것은 아니다. 실무에서 Table·Column·PK·FK가 보이는 ERD를 흔히 접하는 이유는 논리·물리 설계 산출물을 ERD로 표현하기 때문이다.
 
@@ -73,11 +35,16 @@ EER → ER + Supertype/Subtype · Generalization/Specialization 등
 
 **개념 데이터 모델(Conceptual Data Model)**은 업무 개체·관계를 높은 추상도로 표현한 설계 산출물이다. 반면 **개념 스키마(Conceptual Schema)**는 ANSI/SPARC에서 DB 전체의 논리적 구조를 기술하는 계층이다. 이름이 비슷해도 서로 다른 분류 체계이므로 `Chen = 개념 스키마`, `Crow's Foot = 논리 스키마`로 외우지 않는다.
 
-예를 들어 개념 데이터 모델은 **'회원이 주문한다'**라는 업무 관계를 먼저 보여준다. ANSI/SPARC의 개념 스키마는 실제 DB에서 **회원·주문 데이터의 전체 논리 구조와 참조 제약**을 설명한다. 인덱스·파일 배치 같은 저장 방법은 내부 스키마가 다룬다. 즉, 하나는 **설계 산출물의 추상화 수준**, 다른 하나는 **DBMS 구조를 바라보는 계층**이라는 차이다.
+3-Schema의 전체 구조와 논리적·물리적 데이터 독립성은 [데이터베이스 전체 개념지도](00-전체.md#1-dbms-기초)에서 확인한다.
 
-3-Schema의 전체 구조와 논리적·물리적 데이터 독립성은 [데이터베이스 전체 개념지도](00-전체.md#dbms-3-schema--데이터-독립성)에서 확인한다.
+## 2. ER
 
-## 2. ER Model의 핵심 구성과 제약
+```text
+ER
+├─ 구성 → Entity / Attribute / Relationship
+├─ 제약 → Cardinality / Participation
+└─ 식별 → Weak Entity / 식별·비식별 관계
+```
 
 ```text
 ER Model
@@ -103,7 +70,14 @@ ER Model
 
 Attribute는 단순·복합, 단일값·다중값, 저장·유도 속성 등으로 구분할 수 있다. Key Attribute는 Entity를 식별하는 데 사용한다. 약한 개체(Weak Entity)는 다른 Entity와의 식별 관계에 의존한다.
 
-## 3. EER — 상위·하위 타입을 표현한다
+## 3. EER
+
+```text
+EER
+├─ Supertype / Subtype → 일반화·특수화
+├─ Disjoint / Overlap → 배타·중첩
+└─ Total / Partial → 전체·부분 참여
+```
 
 기본 ER이 Entity와 관계를 표현한다면, EER(Enhanced Entity-Relationship)는 **공통 속성을 가진 Entity를 상위·하위 타입으로 조직하는 표현** 등을 추가한다.
 
@@ -187,8 +161,14 @@ EER 표기 인출 좌표
 
 **주의:** 위 구조도는 교재식 표기를 기억하기 위한 약식 그림이다. 모든 EER 도구가 원형 d/o, 이중선을 동일하게 사용하지는 않는다. 또한 EER의 상위·하위 타입 관계는 실제 관계형 DB에서 단일 Table 또는 여러 Table로 구현할 수 있으므로 그림의 분기가 곧 물리 Table 분할을 강제하지 않는다.
 
+## 4. 표기와 변환
 
-## 4. Diagram 표기법은 모델 자체가 아니다
+```text
+모델 표현
+├─ Chen / Crow's Foot / IDEF1X
+├─ 관계형 변환 → Key / 연결 테이블
+└─ UML Class Diagram → 객체 구조·행위와의 경계
+```
 
 | 표기법 | 대표적인 시각 요소 | 기억할 특징 |
 |---|---|---|
@@ -330,7 +310,7 @@ IDEF1X에서는 Entity를 상자로 그리고 **Key와 비 Key 속성을 가로�
 
 **개념 모델의 Entity가 항상 Table 하나로, Relationship이 항상 FK 하나로 바뀌지는 않는다.** 특히 M:N 관계는 연결 Table로 변환하는 경우가 많고, 상위·하위 타입은 여러 물리 매핑 전략이 가능하다. 또한 개념 ERD에서도 속성을 표현할 수 있으며, 논리·물리 ERD에서도 표시 설정에 따라 속성을 숨길 수 있다. 따라서 **속성의 표시 여부만으로 개념·논리·물리 모델을 판정하지 않는다.**
 
-## 5. UML Class Diagram과의 경계
+### UML Class Diagram과의 경계
 
 ```text
 ER / EER                         UML Class Diagram
@@ -345,15 +325,4 @@ ER / EER                         UML Class Diagram
 
 UML의 전체 Diagram 분류와 관계선 표기는 [UML 다이어그램과 클래스 관계](../05-소프트웨어-공학/UML-다이어그램과-클래스-관계.md)에서 별도로 다룬다.
 
-## 6. 이해 복원
-
-1. ER Model과 ER Diagram, EER, 표기법은 각각 어떤 수준의 개념인가?
-2. 1:N과 전체·부분 참여를 구분해야 하는 이유는?
-3. Specialization과 Generalization은 어느 방향에서 같은 상위·하위 구조를 보는가?
-4. d/o와 단일선/이중선은 각각 어떤 독립적인 제약을 표현하는가?
-4. Chen과 Crow's Foot의 그림은 달라도 같은 업무 관계를 표현할 수 있는 이유는?
-5. Chen과 Crow's Foot이 각각 자주 쓰이는 단계는 무엇이며, 왜 특정 단계에 고정되지 않는가?
-6. 개념 데이터 모델과 ANSI/SPARC 개념 스키마는 왜 다른가?
-7. ER Entity와 UML Class를 단순히 동일시하면 무엇이 빠지는가?
-
-**ER/EER는 데이터 의미와 제약을 표현하는 모델이고, 표기법은 그것을 그리는 방식이다.** 막히는 부분만 다시 읽는다.
+← [데이터 모델링과 관계형 모델](01-데이터모델링-관계형모델.md)

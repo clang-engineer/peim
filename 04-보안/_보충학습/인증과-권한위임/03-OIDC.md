@@ -66,11 +66,13 @@ OP 로그인 세션
 
 ## 4. SAML·OAuth와의 관계
 
-| 관점 | SAML 웹 SSO | OIDC Code Flow |
+| 관점 | SAML 웹 SSO(HTTP POST 방식) | OIDC Code Flow |
 |---|---|---|
 | 인증 증명 | Assertion(XML) | ID Token(JWT) |
 | 브라우저 전달 | Response/Assertion | Code |
 | 증명 획득 | 브라우저 경유 | RP가 OP와 직접 교환 |
 | SSO | IdP 세션 재사용 | OP 세션 재사용 |
+
+Code Flow는 브라우저에 인증 증명 자체를 전달하지 않고 RP가 OP와 직접 토큰을 교환하여 토큰 노출을 줄인다. SAML에도 Artifact Binding으로 서버 간 증명을 조회하는 방식이 있다. 통신 도청 방지는 HTTPS(TLS)가 담당하며 OIDC는 SAML의 도청 취약점을 해결하기 위해 나온 프로토콜이 아니다.
 
 OAuth 2.0의 Access Token은 API 접근용이고 OIDC의 ID Token은 RP의 사용자 인증 결과 확인용이다. ID Token을 API 접근 토큰으로 사용하지 않는다. OIDC는 scope=openid로 요청하며 ID Token 검증 규칙과 UserInfo 등도 정의한다.

@@ -457,7 +457,7 @@ Supertype / Subtype          Generalization
 
 ER/EER는 업무 데이터의 의미와 제약을, UML Class Diagram은 객체의 타입·속성·Operation과 관계를 중심으로 표현한다. ER Diagram과 UML 전체를 같은 수준으로 비교하지 않는다.
 
-→ [ER · EER 모델과 표기법](../08-데이터베이스/ER-EER-모델과-표기법.md) — 데이터 모델링의 관점에서 차이 확인
+→ [ER · EER 모델과 표기법](../08-데이터베이스/_보충학습/ER-EER-모델과-표기법.md) — 데이터 모델링의 관점에서 차이 확인
 
 ## 5. 이해 복원
 

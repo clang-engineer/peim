@@ -74,8 +74,6 @@ Storage 영역
 
 **실행:** Executor는 실행계획 연산자를 수행하며 저장 영역에서 데이터를 읽거나 변경한다.
 
-→ [질의 최적화와 실행 전략](쿼리-옵티마이저-통계-카디널리티-실행계획.md): 통계·카디널리티·비용 추정, JOIN 알고리즘, 실행계획 진단.
-
 ### Optimizer: 실행계획과 JOIN
 
 ```text
@@ -99,24 +97,29 @@ Optimizer
 
 **Join Algorithm:**
 
-- Nested Loop: 외부 입력마다 내부 입력을 탐색한다. 작은 외부 입력과 효율적인 내부 접근에 유리할 수 있다.
-- Hash Join: 해시 테이블을 구축·탐색하며 등가 조건에 활용한다.
-- Sort Merge Join: 정렬된 입력을 병합하며 정렬 비용을 고려한다.
+| 알고리즘 | 동작·유리한 조건 | 주요 비용 |
+|---|---|---|
+| Nested Loop | 외부(Outer) 행마다 내부(Inner)를 탐색. 작은 Outer + 빠른 Inner 접근 | 반복 Lookup |
+| Hash Join | Build 입력으로 해시 테이블을 만들고 Probe 입력의 Key로 탐색·매칭. 등가 JOIN | 해시 생성, 메모리 부족 시 Spill |
+| Sort Merge Join | 두 정렬 입력의 Key를 순차 비교·전진 | 정렬, 중복 Key 그룹 처리 |
 
 논리적 JOIN 종류(Inner/Outer 등)와 실행 알고리즘은 다른 분류다.
 
 **선택 기준:** RBO(Rule-Based Optimizer)는 정해진 규칙을, CBO(Cost-Based Optimizer)는 통계 기반 비용 추정을 활용한다. 선택도(Selectivity)는 조건을 만족하는 비율, 카디널리티(Cardinality)는 여기서 예상 행 수를 뜻한다.
 
 ```text
-Statistics → Selectivity / Cardinality 추정
-                       ↓
-        가능한 실행전략의 Cost 비교
-                       ↓
-                  Execution Plan
+Statistics (행 수·NDV·히스토그램·NULL 비율)
+    ↓
+Selectivity (조건 만족 비율)
+    ↓
+Estimated Cardinality (예상 행 수)
+    ↓
+Cost (I/O·CPU·정렬·메모리) → 후보 비교
+    ↓
+Execution Plan
 ```
 
-**추정 오차:** 통계 노후화·컬럼 상관관계로 예상 행 수가 부정확하면 실행전략 선택이 달라질 수 있다.
-
+**추정:** 100만 행에 선택도 0.01을 적용하면 예상 행 수는 1만 행이다. NDV(Number of Distinct Values)는 서로 다른 값의 수다. 통계 노후화·컬럼 상관관계로 추정 오차가 커질 수 있다. Cost는 DBMS 내부의 상대적 추정치이지 실측 시간은 아니다.
 
 ## 2. 데이터 접근과 최적화
 
@@ -127,7 +130,7 @@ Executor는 실행계획에 따라 접근 연산을 수행한다. 접근 방법�
 ├─ 접근 방법 — 어떻게 읽는가?
 │  └─ Table Scan / Index Scan / Hash 접근
 ├─ 인덱스 — 어떻게 빠르게 찾는가?
-│  └─ 탐색 구조 / 클러스터링 / 밀도
+│  └─ 탐색 구조 / 클러스터링 / 밀도 / 구성·활용
 ├─ 파티션 — 어떻게 범위를 줄이는가?
 │  └─ 분할 기준 / Pruning
 └─ 버퍼 관리 — 어떻게 I/O를 줄이는가?
@@ -160,16 +163,27 @@ Buffer Manager
 Index
 ├─ 탐색 구조 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
 ├─ 클러스터링 → Clustered / Nonclustered
-└─ 인덱스 밀도 → Dense / Sparse
+├─ 인덱스 밀도 → Dense / Sparse
+└─ 구성·활용 → Single·Composite / Lookup·Covering
 ```
 
-**탐색 구조:** B+Tree는 내부 노드로 범위를 좁히고 리프의 정렬된 키와 연결을 활용한다. Hash는 등가 검색, Bitmap은 비트 연산을 통한 조건 결합, R-Tree는 공간 객체 탐색에 유리하다.
+**탐색 구조:** B-Tree와 B+Tree는 다원 균형 트리로, 한 노드에 여러 검색 키(Search Key)와 포인터를 담아 높이와 페이지 접근을 줄인다. B-Tree는 내부 노드에도 결과 엔트리가 있을 수 있고, B+Tree는 내부 노드에 탐색 경계 키와 Child Pointer, 리프에 결과 엔트리(Row 또는 Row Locator)를 둔다. 삽입·삭제 시 분할·재분배·병합으로 균형을 유지한다.
+
+```text
+                 [30 | 50]         ← 내부 노드
+                /    |    \
+리프:     [10,20] → [30,40] → [50,60]
+```
+
+범위 검색은 시작 키를 탐색한 뒤 연결된 리프를 순차적으로 읽는다. 같은 페이지의 여러 엔트리는 한 번의 페이지 접근으로 읽을 수 있고, 버퍼에 적재되어 있으면 디스크 I/O가 없다. 원본 행 Lookup에는 추가 접근이 필요할 수 있다. Hash는 등가 검색, Bitmap은 비트 연산을 통한 조건 결합, R-Tree는 공간 객체 탐색에 유리하다.
 
 **클러스터링:** Clustered는 인덱스 키와 데이터 조직이 결합된 방식이고, Nonclustered는 별도 인덱스에서 레코드 위치나 기본키 등을 참조하는 방식이다. 구체적인 구조와 물리 배치 보장은 제품마다 다르다.
 
 **인덱스 밀도:** Dense는 모든 탐색 키 값에, Sparse는 일부 대표 키에 엔트리를 둔다.
 
-→ [DB 인덱스](DB-인덱스.md): 탐색 방식, 데이터 저장 관계, 키 구성, Lookup·Covering과 DBMS별 구현.
+**구성·활용:** 복합 인덱스(Composite Index)는 키 순서에 따라 탐색 범위가 달라진다. Covering Index는 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 줄이는 방식이다. 인덱스 추가는 쓰기·공간 비용을 늘릴 수 있다.
+
+→ [DB 인덱스](_보충학습/DB-인덱스.md): 트리 분할·변형, 데이터 저장 관계, 인덱스 구성 예제와 DBMS별 구현.
 
 ### 2.3 파티션
 
@@ -292,9 +306,21 @@ Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
 
 **측정:** 대표 워크로드의 지연 시간·처리량과 CPU·I/O·잠금 대기를 확인한다.
 
-**분석:** `EXPLAIN`으로 실행계획을 확인한다. 추정·실측 행 수의 차이, 반복 접근, 정렬·임시 저장 비용을 살핀다. 실측 통계 제공 여부는 제품·옵션에 따라 다르다.
+**분석:** `EXPLAIN`으로 연산자 트리 형태의 예상 실행계획을 확인한다. 하위 연산자의 결과가 상위 연산자로 전달된다.
+
+```text
+Hash Join
+├─ Scan orders
+└─ Hash
+   └─ Scan customers
+```
+
+Estimated Rows·Cost와 Actual Rows·Loops·I/O·Spill을 비교한다. Nested Loop는 반복 접근, Hash Join은 Build 크기·메모리, Merge Join은 정렬·중복 Key 처리 비용을 확인한다. 추정 오류 자체가 병목은 아니므로 실제 지연과 자원 사용량을 함께 본다. 실측 통계 및 집계 방식은 제품마다 다르며, PostgreSQL의 `EXPLAIN ANALYZE`는 실제 질의를 실행하므로 변경 질의에 주의한다.
 
 **개선:** 병목에 따라 SQL·Schema·System 수준에서 조정한다. 인덱스 추가는 읽기 비용을 줄일 수 있지만 쓰기·공간 비용을 늘릴 수 있다.
 
 **검증:** 동일한 워크로드에서 개선 전후를 비교하고 다른 질의와 운영에 미치는 영향도 확인한다.
 
+## 참고 자료
+
+- [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)

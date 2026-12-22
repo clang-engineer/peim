@@ -167,7 +167,7 @@ Index
 └─ 구성·활용 → Single·Composite / Lookup·Covering
 ```
 
-**탐색 구조:** B-Tree와 B+Tree는 다원 균형 트리로, 한 노드에 여러 검색 키(Search Key)와 포인터를 담아 높이와 페이지 접근을 줄인다. B-Tree는 내부 노드에도 결과 엔트리가 있을 수 있고, B+Tree는 내부 노드에 탐색 경계 키와 Child Pointer, 리프에 결과 엔트리(Row 또는 Row Locator)를 둔다. 삽입·삭제 시 분할·재분배·병합으로 균형을 유지한다.
+**탐색 구조:** B-Tree와 B+Tree는 다원 균형 트리로, 한 노드에 여러 검색 키(Search Key)와 포인터를 담아 높이와 페이지 접근을 줄인다. B-Tree는 내부 노드에도 결과 엔트리가 있을 수 있고, B+Tree는 내부 노드에 탐색 경계 키와 Child Pointer, 리프에 결과 엔트리(검색 키와 Row 또는 Row Locator)를 둔다. 삽입·삭제 시 분할·재분배·병합으로 균형을 유지한다.
 
 ```text
                  [30 | 50]         ← 내부 노드
@@ -177,11 +177,24 @@ Index
 
 범위 검색은 시작 키를 탐색한 뒤 연결된 리프를 순차적으로 읽는다. 같은 페이지의 여러 엔트리는 한 번의 페이지 접근으로 읽을 수 있고, 버퍼에 적재되어 있으면 디스크 I/O가 없다. 원본 행 Lookup에는 추가 접근이 필요할 수 있다. Hash는 등가 검색, Bitmap은 비트 연산을 통한 조건 결합, R-Tree는 공간 객체 탐색에 유리하다.
 
-**클러스터링:** Clustered는 인덱스 키와 데이터 조직이 결합된 방식이고, Nonclustered는 별도 인덱스에서 레코드 위치나 기본키 등을 참조하는 방식이다. 구체적인 구조와 물리 배치 보장은 제품마다 다르다.
+**클러스터링:** B+Tree 기반의 대표적인 Row Store에서 Clustered Index는 키 순으로 조직된 실제 Row를 리프에 저장하고, Nonclustered Index는 검색 키와 Row Locator(행 위치·참조 정보)를 저장한다. Heap Table은 클러스터드 인덱스 없이 행을 저장하며 별도의 Nonclustered Index를 가질 수 있다. 구체적인 구조와 물리 배치 보장은 제품마다 다르다.
+
+```text
+Nonclustered Index 탐색
+ └─ 리프 엔트리 (검색 키 + Row Locator + 선택적 추가 컬럼)
+     ├─ 질의에 필요한 컬럼 충분 → 결과 획득 (Covering)
+     └─ 부족 → 원본 행 Lookup
+         ├─ Heap의 RID → 데이터 페이지·슬롯 접근
+         └─ Clustered Key → Clustered Index 재탐색 → 리프의 Row
+
+Clustered Index 직접 탐색 → 리프의 Row
+```
+
+RID(Row ID)는 페이지·슬롯 등 저장 위치를 식별하고, Clustered Key는 실제 Row를 다시 탐색하기 위한 논리 키다. Page ID와 메모리 Frame ID는 별개다. 위 경로는 대표적인 구현이며 실제 페이지 접근 및 I/O 횟수와 트리 탐색 횟수는 다르다.
 
 **인덱스 밀도:** Dense는 모든 탐색 키 값에, Sparse는 일부 대표 키에 엔트리를 둔다.
 
-**구성·활용:** 복합 인덱스(Composite Index)는 키 순서에 따라 탐색 범위가 달라진다. Covering Index는 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 줄이는 방식이다. 인덱스 추가는 쓰기·공간 비용을 늘릴 수 있다.
+**구성·활용:** 복합 인덱스(Composite Index)는 키 순서에 따라 탐색 범위가 달라진다. Covering은 특정 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 생략할 수 있는 성질이다. Clustered/Nonclustered는 저장 구조의 구분이고 Covering/Non-covering은 질의와 인덱스의 관계다. 가시성 검사 등 엔진별 추가 접근은 발생할 수 있다. 인덱스 추가는 쓰기·공간 비용을 늘릴 수 있다.
 
 → [DB 인덱스](_보충학습/DB-인덱스.md): 트리 분할·변형, 데이터 저장 관계, 인덱스 구성 예제와 DBMS별 구현.
 

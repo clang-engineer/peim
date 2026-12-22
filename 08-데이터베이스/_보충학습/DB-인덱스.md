@@ -6,7 +6,7 @@
 
 ```text
 DB 인덱스
-├─ ① 기본 구조 → Key / Entry / Child Pointer / Row Locator
+├─ ① 기본 구조 → Root·Internal·Leaf / Search Key / Entry / Child Pointer / Row Locator
 ├─ ② 탐색 방식 → B-Tree 계열·T-Tree / Hash / Bitmap / R-Tree
 ├─ ③ 데이터 저장 관계 → Heap / Clustered / Non-clustered
 ├─ ④ 인덱스 구성과 활용 → Dense·Sparse / Single·Composite / Lookup·Covering
@@ -23,7 +23,9 @@ Internal Entry → Child Pointer
 Leaf Entry → Row 또는 Row Locator
 ```
 
-**Search Key:** 탐색 기준이 되는 컬럼 값(복합 키 포함). **Entry:** Key와 탐색 또는 결과 접근에 필요한 정보를 담는 단위다.
+**Node:** Root는 탐색 시작점, Internal Node는 자식 노드로 분기하는 중간 노드, Leaf Node는 자식이 없는 단말 노드다. Root 자체가 Leaf일 수도 있다.
+
+**Search Key:** 탐색 기준이 되는 컬럼 값(복합 키 포함). **Entry:** Key와 탐색 또는 결과 접근에 필요한 정보를 담는 단위다. 결과 엔트리(Record Entry)는 실제 Row 또는 Row Locator와 연결된다.
 
 **Child Pointer:** 하위 노드로 이어지는 참조다. **Row Locator:** 실제 행에 접근하기 위한 물리 위치 식별자 또는 키 참조다. 두 포인터의 목적은 다르다.
 
@@ -157,7 +159,7 @@ Secondary Entry (Key, Clustered Key)
     → Clustered Index 탐색 → Leaf의 Row
 ```
 
-RID는 행의 물리 위치를 나타내고 Clustered Key는 다시 탐색할 논리 키다. SQL Server Heap의 행 이동에는 Forwarding Record가 생길 수 있다. Clustered Index의 Row 키 순서 조직은 디스크 주소가 연속이라는 뜻은 아니다. 페이지 분할·할당으로 물리적 위치는 떨어질 수 있다.
+RID(Row ID)는 File·Page·Slot 등 행의 저장 위치를 나타내고 Clustered Key는 다시 탐색할 논리 키다. Page ID는 영속적 페이지의 식별자이며 Buffer Frame의 위치와는 별개다. 논리 키를 사용하면 페이지 분할 등으로 행의 물리 위치가 달라져도 키가 유지되는 한 보조 인덱스의 Locator를 변경할 필요가 없다. 대신 원본 행 조회 시 트리 탐색이 추가된다. SQL Server Heap의 행 이동에는 Forwarding Record가 생길 수 있다. Clustered Index의 Row 키 순서 조직은 디스크 주소가 연속이라는 뜻은 아니다. 페이지 분할·할당으로 물리적 위치는 떨어질 수 있다.
 
 | 저장·접근 방식 | 검색 | 비용·제약 |
 |---|---|---|
@@ -209,13 +211,26 @@ Index (department, created_at)
 
 **PK와 Unique:** PK는 논리적 식별 제약, Unique는 값의 유일성 제약이다. Clustered는 저장 구조이므로 동일한 분류축이 아니다. SQL Server에서는 PK와 별개로 Clustered Index를 선택할 수 있다.
 
-**Covering Index:** 특정 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 피할 수 있는 성질이다. 질의에 따라 달라진다.
+**Covering Index:** 특정 질의에 필요한 컬럼(조건·결과 등)을 인덱스에서 모두 얻어 원본 행 Lookup을 피할 수 있는 성질이다. Clustered/Non-clustered는 실제 Row의 저장 구조, Covering/Non-covering은 질의와 인덱스의 관계다. 같은 Non-clustered Index라도 질의에 따라 Covering 여부가 달라진다.
 
 ```text
-SELECT name FROM users WHERE email = ?
-(email)        → Index 탐색 + Row Lookup
-(email, name)  → Index에서 결과 획득 가능
+users (id, name, age, department)
+
+Clustered Index (id)       → 리프: [1004, Kim, 40, R&D]
+Non-clustered (name, age)  → 리프: [Kim, 40, 1004]
+
+SELECT age FROM users WHERE name = 'Kim'
+ → Non-clustered 탐색 → age 획득 (Covering)
+
+SELECT department FROM users WHERE name = 'Kim'
+ → Non-clustered 탐색 → id 획득
+ → Clustered Index 탐색 → department 획득 (Non-covering)
+
+SELECT department FROM users WHERE id = 1004
+ → Clustered Index 직접 탐색 → department 획득
 ```
+
+Clustered Index의 리프는 실제 Row이므로 일반 컬럼 조회를 위해 별도 인덱스를 다시 탐색할 필요가 없다. Heap에서는 RID Lookup, Clustered Table에서는 Key Lookup으로 원본 행에 접근할 수 있다(SQL Server 명칭). 트리 탐색 횟수는 디스크 I/O 횟수와 같지 않다.
 
 포함 컬럼을 늘리면 읽기 비용을 줄일 수 있지만 저장량·쓰기 비용이 늘어난다. DBMS의 가시성 검사나 추가 접근 여부도 고려한다.
 
@@ -246,4 +261,5 @@ DBMS
 - [T-Tree original paper](https://www.vldb.org/conf/1986/P294.PDF)
 - [Dense·Sparse Index](https://cse.hkust.edu.hk/~leichen/courses/DSAA5012/Lectures/L12Indexing1.pdf)
 - [PostgreSQL Multicolumn Indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html)
+- [SQL Server Index Architecture and Design Guide](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
 - [InnoDB Clustered and Secondary Indexes](https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html)

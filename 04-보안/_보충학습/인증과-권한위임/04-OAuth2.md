@@ -80,9 +80,9 @@ Client ── Refresh Token ──→ AS
        ←─ 새 Access Token ─┘
 ```
 
-Access Token은 JWT 또는 불투명 토큰일 수 있다. RS는 서명·클레임 검증 또는 토큰 상태 조회(Introspection) 등을 사용한다. Refresh Token은 AS에 제출하며 RS에 전달하지 않는다. Bearer Token 탈취 위험, 만료·폐기·갱신 정책을 고려한다.
+Access Token은 [JWT](../JWT.md) 또는 불투명 토큰일 수 있다. RS는 서명·클레임 검증 또는 토큰 상태 조회(Introspection) 등을 사용한다. Refresh Token은 AS에 제출하며 RS에 전달하지 않는다. Bearer Token 탈취 위험, 만료·폐기·갱신 정책을 고려한다.
 
-→ [Refresh Token](Refresh-Token.md): 자체 로그인에도 적용되는 토큰 수명·폐기·회전·재사용 감지 원리.
+→ [Refresh Token](../Refresh-Token.md): 자체 로그인에도 적용되는 토큰 수명·폐기·회전·재사용 감지 원리.
 
 ## 5. OIDC와의 관계
 

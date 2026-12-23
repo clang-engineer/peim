@@ -1,6 +1,6 @@
 # DBMS 내부 구조와 성능 개념지도
 
-SQL 요청에서 실행전략 선택과 데이터 접근으로 이어지는 흐름을 따라 내부 구조를 이해한다. 저장 구조는 접근 대상이며, 성능 관리는 전체 과정의 비용을 개선한다.
+DBMS는 SQL을 실행계획으로 변환하고, 저장 구조와 버퍼를 이용해 데이터를 처리한다. 성능 관리는 전 과정의 비용을 개선한다.
 
 ## 0. 전체 구조
 
@@ -9,15 +9,15 @@ DBMS 내부 구조와 성능
 ├─ ① 질의 처리 — 요청을 어떻게 실행하는가?
 │  ├─ Parser / Preprocessor / Optimizer / Executor
 │  └─ Optimizer → 결정 대상(Access Path·Join Order·Algorithm) / 결정 방법(RBO·CBO)
-├─ ② 데이터 접근과 최적화 — 어떻게 읽고 접근 비용을 줄이는가?
-│  ├─ 접근 방법 → Table Scan / Index Scan / Hash 접근
-│  ├─ 인덱스 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
-│  ├─ 파티션 → Range·List·Hash·Composite / Pruning
-│  └─ 버퍼 관리 → Buffer Pool / Hit·Miss / Dirty Page·Flush / 교체
-├─ ③ 저장 구조 — 데이터를 어떻게 배치하는가?
+├─ ② 데이터 접근 — 어떻게 찾고 읽는가?
+│  ├─ 접근 경로 → 테이블 기반 / 인덱스 기반
+│  └─ 인덱스 → 탐색 구조 / 클러스터링 / 밀도 / 키 구성 / 질의 활용
+├─ ③ 저장 및 버퍼 관리 — 어떻게 배치하고 관리하는가?
 │  ├─ 저장 계층 → File·Page·Record
 │  ├─ 파일 조직 → Heap·Sequential·Hash
-│  └─ 저장 레이아웃 → Row·Column
+│  ├─ 저장 레이아웃 → Row·Column
+│  ├─ 데이터 분할 → Partition / Pruning
+│  └─ 버퍼 관리 → Buffer Pool / Hit·Miss / 교체 / Dirty Page·Flush
 └─ ④ 성능 관리 — 처리 비용을 어떻게 개선하는가?
    └─ 측정 / 분석 / SQL·Schema·System Tuning / 검증
 ```
@@ -48,7 +48,7 @@ SQL은 원하는 결과를 기술하므로 DBMS가 실행 방법을 결정해야
 
 ```text
 질의 처리
-├─ 질의 처리 과정 → 해석·검증 / 최적화 / 실행
+├─ 질의 처리 과정 → 해석·검증·변환 / 최적화 / 실행
 └─ Optimizer: 실행계획과 JOIN → 결정 대상 / 결정 방법
 ```
 
@@ -60,7 +60,7 @@ SQL
 Parser       → 구문 해석
  ↓
 Preprocessor → 유효성 검증
- ↓
+ ↓ 논리적 계획·질의 변환
 Optimizer    → 실행계획 결정
  ↓ 실행계획
 Executor     → 실행계획 수행
@@ -89,9 +89,7 @@ Optimizer
       └─ Statistics / Selectivity / Cardinality / Cost
 ```
 
-**핵심:** 무엇을 결정하고, 어떤 근거로 결정하는가?
-
-**Access Path:** 조건과 데이터 분포에 따라 Table Scan, Index Scan 등의 접근 경로를 선택한다. 동작 원리는 ② 데이터 접근과 최적화에서 다룬다.
+**Access Path:** 조건과 데이터 분포에 따라 Table Scan, Index Scan 등의 접근 경로를 선택한다.
 
 **Join Order:** 여러 테이블의 결합 순서에 따라 중간 결과의 크기와 처리 비용이 달라진다.
 
@@ -121,39 +119,34 @@ Execution Plan
 
 **추정:** 100만 행에 선택도 0.01을 적용하면 예상 행 수는 1만 행이다. NDV(Number of Distinct Values)는 서로 다른 값의 수다. 통계 노후화·컬럼 상관관계로 추정 오차가 커질 수 있다. Cost는 DBMS 내부의 상대적 추정치이지 실측 시간은 아니다.
 
-## 2. 데이터 접근과 최적화
+## 2. 데이터 접근
 
-Executor는 실행계획에 따라 접근 연산을 수행한다. 접근 방법은 읽는 방식을, 인덱스·파티션·버퍼 관리는 각각 탐색 비용·접근 범위·저장장치 I/O를 줄이는 수단을 다룬다.
-
-```text
-데이터 접근과 최적화
-├─ 접근 방법 — 어떻게 읽는가?
-│  └─ Table Scan / Index Scan / Hash 접근
-├─ 인덱스 — 어떻게 빠르게 찾는가?
-│  └─ 탐색 구조 / 클러스터링 / 밀도 / 구성·활용
-├─ 파티션 — 어떻게 범위를 줄이는가?
-│  └─ 분할 기준 / Pruning
-└─ 버퍼 관리 — 어떻게 I/O를 줄이는가?
-   └─ Buffer Pool / 페이지 관리
-```
+Optimizer가 접근 경로를 선택하면 Executor가 그 경로로 데이터를 읽는다.
 
 ```text
-Optimizer → 접근 경로 선택 / 가능한 파티션 제외
-  ↓ 실행계획
-Executor → 선택된 접근 경로로 탐색
-  ↓ 페이지 접근 요청
-Buffer Manager
-├─ Hit  → 메모리 페이지
-└─ Miss → 저장장치에서 읽기
+데이터 접근
+├─ 접근 경로 → 테이블 기반 / 인덱스 기반
+└─ 인덱스 → 탐색 구조 / 클러스터링 / 밀도 / 키 구성 / 질의 활용
 ```
 
-프루닝은 실행 중에도 수행될 수 있으며, 인덱스 페이지도 버퍼를 통해 읽을 수 있다.
+### 2.1 접근 경로
 
-### 2.1 접근 방법
+| 방식 | 동작 |
+|---|---|
+| 테이블 기반 | 전체 스캔(Table Scan) 또는 Hash 파일의 직접 탐색(지원 엔진) |
+| 인덱스 기반 | 검색 키로 인덱스를 탐색하고 필요한 경우 원본 행에 접근 |
 
-**Table Scan / Index Scan:** 테이블을 직접 순회하거나 인덱스로 대상 데이터를 찾는다. 많은 행을 읽을 때는 인덱스 기반 랜덤 접근보다 순차 스캔이 유리할 수 있다.
+소수 행을 찾을 때는 인덱스 탐색이, 많은 행을 읽을 때는 순차 스캔이 유리할 수 있다. 인덱스 기반 접근은 Index Scan·Seek·Index-only Scan 등으로 구현되며, Hash 인덱스도 인덱스 기반 접근에 해당한다.
 
-**Hash 접근(지원하는 엔진):** 검색 키의 해시값으로 버킷을 찾아 등가 검색을 수행한다.
+```text
+Executor → 선택된 접근 경로
+  ├─ 테이블 탐색 ─────────────────┐
+  └─ 인덱스 탐색 → 필요하면 행 Lookup ┤
+                                  ↓ 페이지 요청
+                            Buffer Manager
+                            ├─ Hit  → 메모리
+                            └─ Miss → 저장장치에서 적재
+```
 
 ### 2.2 인덱스
 
@@ -161,13 +154,18 @@ Buffer Manager
 
 ```text
 Index
-├─ 탐색 구조 → B-Tree·B+Tree / Hash / Bitmap / R-Tree
+├─ 탐색 구조 → B-Tree·B+Tree·B*Tree / Hash / Bitmap / R-Tree
 ├─ 클러스터링 → Clustered / Nonclustered
 ├─ 인덱스 밀도 → Dense / Sparse
-└─ 구성·활용 → Single·Composite / Lookup·Covering
+├─ 키 구성 → Single / Composite
+└─ 질의 활용 → Covering / Non-covering
 ```
 
-**탐색 구조:** B-Tree와 B+Tree는 다원 균형 트리로, 한 노드에 여러 검색 키(Search Key)와 포인터를 담아 높이와 페이지 접근을 줄인다. B-Tree는 내부 노드에도 결과 엔트리가 있을 수 있고, B+Tree는 내부 노드에 탐색 경계 키와 Child Pointer, 리프에 결과 엔트리(검색 키와 Row 또는 Row Locator)를 둔다. 삽입·삭제 시 분할·재분배·병합으로 균형을 유지한다.
+**탐색 구조:** B-Tree 계열은 한 페이지에 여러 키와 포인터를 담아 분기 폭(Fan-out)을 높이고 탐색 높이를 줄인다. 분할·재분배·병합으로 균형을 유지한다.
+
+- B-Tree: 내부 노드에도 결과 엔트리 저장.
+- B+Tree: 내부 노드는 탐색 경계 키와 Child Pointer, 리프는 결과 엔트리(Row 또는 Row Locator와 검색 키)를 저장.
+- B*Tree: 형제 재분배와 2→3 분할로 노드 점유율 향상.
 
 ```text
                  [30 | 50]         ← 내부 노드
@@ -175,9 +173,11 @@ Index
 리프:     [10,20] → [30,40] → [50,60]
 ```
 
-범위 검색은 시작 키를 탐색한 뒤 연결된 리프를 순차적으로 읽는다. 같은 페이지의 여러 엔트리는 한 번의 페이지 접근으로 읽을 수 있고, 버퍼에 적재되어 있으면 디스크 I/O가 없다. 원본 행 Lookup에는 추가 접근이 필요할 수 있다. Hash는 등가 검색, Bitmap은 비트 연산을 통한 조건 결합, R-Tree는 공간 객체 탐색에 유리하다.
+B+Tree는 시작 키를 찾은 뒤 연결된 리프를 순차적으로 읽으므로 범위 검색에 유리하다. 페이지 접근이 항상 디스크 I/O를 뜻하지는 않으며, 원본 행 Lookup 비용도 고려해야 한다.
 
-**클러스터링:** B+Tree 기반의 대표적인 Row Store에서 Clustered Index는 키 순으로 조직된 실제 Row를 리프에 저장하고, Nonclustered Index는 검색 키와 Row Locator(행 위치·참조 정보)를 저장한다. Heap Table은 클러스터드 인덱스 없이 행을 저장하며 별도의 Nonclustered Index를 가질 수 있다. 구체적인 구조와 물리 배치 보장은 제품마다 다르다.
+Hash는 등가 검색, Bitmap은 조건 결합, R-Tree는 공간 탐색에 유리하다.
+
+**클러스터링:** 대표적인 B+Tree 기반 Row Store에서 Clustered Index의 리프는 실제 Row를 키 순으로 조직한다. Heap Table은 키 순서로 조직하지 않는다. Nonclustered Index는 검색 키와 Row Locator를 저장한다. Heap Table도 Nonclustered Index를 가질 수 있다. 구현과 물리 배치는 DBMS마다 다르다.
 
 ```text
 Nonclustered Index 탐색
@@ -190,77 +190,39 @@ Nonclustered Index 탐색
 Clustered Index 직접 탐색 → 리프의 Row
 ```
 
-RID(Row ID)는 페이지·슬롯 등 저장 위치를 식별하고, Clustered Key는 실제 Row를 다시 탐색하기 위한 논리 키다. Page ID와 메모리 Frame ID는 별개다. 위 경로는 대표적인 구현이며 실제 페이지 접근 및 I/O 횟수와 트리 탐색 횟수는 다르다.
+RID(Row ID)는 페이지·슬롯 등의 저장 위치, Clustered Key는 행을 다시 찾기 위한 논리 키다. 위 경로는 SQL Server의 대표적인 구현이며 트리 탐색 횟수와 디스크 I/O 횟수는 다르다.
 
-**인덱스 밀도:** Dense는 모든 탐색 키 값에, Sparse는 일부 대표 키에 엔트리를 둔다.
+**인덱스 밀도:** Dense는 모든 탐색 키 값에, Sparse는 정렬된 데이터의 일부 대표 키에 엔트리를 둔다.
 
-**구성·활용:** 복합 인덱스(Composite Index)는 키 순서에 따라 탐색 범위가 달라진다. Covering은 특정 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 생략할 수 있는 성질이다. Clustered/Nonclustered는 저장 구조의 구분이고 Covering/Non-covering은 질의와 인덱스의 관계다. 가시성 검사 등 엔진별 추가 접근은 발생할 수 있다. 인덱스 추가는 쓰기·공간 비용을 늘릴 수 있다.
+**키 구성:** 복합 인덱스(Composite Index)는 키 순서에 따라 탐색 범위가 달라진다.
 
-→ [DB 인덱스](_보충학습/DB-인덱스.md): 트리 분할·변형, 데이터 저장 관계, 인덱스 구성 예제와 DBMS별 구현.
+**질의 활용:** Covering은 질의에 필요한 컬럼을 인덱스에서 모두 얻어 원본 행 Lookup을 생략할 수 있는 성질이다. 저장 구조의 분류와 달리 질의에 따라 달라진다. 가시성 검사 등으로 추가 접근할 수 있다.
 
-### 2.3 파티션
+→ [DB 인덱스](DB-인덱스.md): B-Tree·B+Tree·B*Tree 비교, 분할·병합, Lookup·Covering 및 DBMS별 구현.
 
-큰 테이블을 미리 분할하면 조회 조건에 따라 불필요한 접근 범위를 제외할 수 있다.
+## 3. 저장 및 버퍼 관리
 
-```text
-파티션
-├─ 분할 기준 — 어떤 조건으로 나누는가?
-│  └─ Range / List / Hash / Composite
-└─ 활용 — 불필요한 접근을 어떻게 생략하는가?
-   └─ Partition Key / Partition Pruning
-```
-
-**분할 기준:** Range는 값의 구간, List는 명시한 값의 집합, Hash는 해시값에 따라 나눈다. Composite는 여러 분할 방식을 조합한다.
-
-**Partition Pruning(가지치기):** 분할 키와 조회 조건을 비교해 불필요한 파티션을 제외한다. 파티션 내부에서도 인덱스를 사용할 수 있으며, 여러 노드에 분할·배치하는 Sharding과는 구분한다.
-
-연도별 주문 파티션에서 `WHERE year = 2025`의 예:
+데이터의 물리적 배치와 메모리 캐싱은 접근 비용을 결정한다.
 
 ```text
-2023 [제외] / 2024 [제외] / 2025 [조회] / 2026 [제외]
-```
-
-조회 조건으로 대상 파티션을 판별할 수 있어야 프루닝 효과를 얻는다.
-
-**운영:** 기간 단위 Range 파티션은 오래된 데이터 삭제·보관·인덱스 유지보수 범위를 줄인다. 파티션 수가 과도하면 계획·메타데이터 비용이 증가하며, 유일성 제약 등의 구현 범위는 DBMS마다 다르다. 파티션 키는 조회 조건·데이터 분포·관리 주기를 함께 고려한다.
-
-### 2.4 버퍼 관리
-
-저장장치 I/O를 줄이기 위해 페이지를 메모리에 캐시하고 재사용한다.
-
-```text
-Buffer Manager
-├─ 조회 (Buffer Pool)
-│  ├─ Hit  → 해당 Buffer Frame 사용
-│  └─ Miss → 저장장치의 Index Page·Data Page를 Frame에 적재
-└─ 페이지 관리
-   ├─ 공간 부족 → 교체 정책에 따라 페이지 제거
-   └─ 변경 페이지 → Dirty Page → Flush (WAL 준수)
-```
-
-**Page / Frame:** 페이지는 저장장치의 관리 단위이고 버퍼 프레임(Buffer Frame)은 메모리에서 페이지를 담는 슬롯이다. 디스크 기반 인덱스도 페이지로 저장되며, 필요한 페이지를 버퍼 풀에 적재한다. 이미 적재된 페이지를 읽으면 저장장치 I/O가 발생하지 않는다.
-
-**관리:** Dirty Page는 변경 후 아직 영속화되지 않은 페이지다. 로그 기반 엔진은 WAL 규칙에 따라 Flush하며, 더티 페이지를 교체할 때도 필요한 영속화를 수행한다. OS 페이지 캐시 활용 방식은 엔진마다 다르다.
-
-## 3. 저장 구조
-
-접근 비용은 데이터의 물리적 배치에도 영향을 받는다. 페이지와 레코드의 구성·배치를 살펴본다.
-
-```text
-저장 구조
+저장 및 버퍼 관리
 ├─ 저장 계층 — 어떤 단위로 구성하는가?
 │  └─ File > Page > Record (대표적 페이지 기반 구조)
 ├─ 파일 조직 — 레코드 위치를 어떻게 정하는가?
 │  └─ Heap / Sequential / Hash
-└─ 저장 레이아웃 — 어떤 값을 함께 저장하는가?
-   └─ Row Store / Column Store
+├─ 저장 레이아웃 — 어떤 값을 함께 저장하는가?
+│  └─ Row Store / Column Store
+├─ 데이터 분할 → Partition / Pruning
+└─ 버퍼 관리 → 캐싱 / 교체 / Flush
 ```
 
-**핵심:** 어떤 단위로 저장하는가, 어디에 저장하는가, 어떤 값들을 함께 저장하는가?
+### 3.1 저장 계층
 
-**저장 계층:** 레코드는 개별 데이터의 저장 단위, 페이지는 대표적인 저장·버퍼 관리 단위, 파일은 영속 저장 단위다. 실제 구성은 엔진마다 다르다.
+레코드는 개별 데이터의 저장 단위, 페이지는 대표적인 저장·버퍼 관리 단위, 파일은 영속 저장 단위다. 실제 구성은 엔진마다 다르다.
 
-**파일 조직:** 레코드의 저장 위치를 결정하는 방식이다.
+### 3.2 파일 조직
+
+ 레코드의 저장 위치를 결정하는 방식이다.
 
 **Heap:** 정렬 순서가 없어 삽입이 쉽다.
 
@@ -278,11 +240,20 @@ Hash       Bucket 0: [30]       (Key % 3)
            Bucket 2: [20]
 ```
 
-Hash 파일 조직은 레코드를, Hash 인덱스는 검색용 엔트리를 배치한다. 해시 충돌은 Chaining(연결 구조), Open Addressing(예: Linear Probing) 등으로 처리할 수 있으며 실제 DB의 버킷 구현은 다를 수 있다.
+Hash 파일 조직은 레코드를, Hash 인덱스는 검색용 엔트리를 배치한다. 같은 버킷·슬롯에 배정되는 서로 다른 키는 충돌한다. 적재율(저장 엔트리 수 / 버킷 또는 슬롯 수)이 높아지면 탐색 비용이 커질 수 있다.
+
+| 충돌 처리 | 동작·비용 |
+|---|---|
+| Chaining | 같은 버킷에 엔트리를 연결. 추가 공간과 탐색 필요 |
+| Linear Probing | 빈 슬롯까지 순차 탐색. 공간 활용은 쉽지만 군집화 발생 가능 |
+
+Linear Probing은 Open Addressing의 한 방식이며, DBMS의 실제 버킷 구현은 다를 수 있다.
 
 파일 조직과 인덱스는 별개로 구성할 수 있다(예: Heap + B+Tree 인덱스). 클러스터드 인덱스처럼 두 역할이 결합되기도 한다.
 
-**저장 레이아웃:** 관계형 모델은 논리적 표현이고, Row/Column Store는 같은 테이블에도 적용할 수 있는 물리적 저장 방식이다.
+### 3.3 저장 레이아웃
+
+관계형 모델은 논리적 표현이고, Row/Column Store는 같은 테이블에도 적용할 수 있는 물리적 저장 방식이다.
 
 ```text
 Row Store     [1, Kim, 30] [2, Lee, 40]
@@ -296,6 +267,52 @@ Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
 | 대표 용도 | OLTP | OLAP |
 
 실제 성능은 워크로드와 엔진 구현에 따라 달라진다.
+
+### 3.4 데이터 분할
+
+파티션은 큰 테이블이나 인덱스를 일정 기준으로 분할하는 구조다.
+
+```text
+파티션
+├─ 분할 기준 — 어떤 조건으로 나누는가?
+│  └─ Range / List / Hash / Composite
+└─ 활용 — 불필요한 접근을 어떻게 생략하는가?
+   └─ Partition Key / Partition Pruning
+```
+
+**분할 기준:** Range는 값의 구간, List는 명시한 값의 집합, Hash는 해시값에 따라 나눈다. Composite는 여러 분할 방식을 조합한다.
+
+**Partition Pruning(가지치기):** 분할 키와 조회 조건을 비교해 불필요한 파티션을 계획 또는 실행 중 제외한다. 파티션 내부에서도 인덱스를 사용할 수 있다. 여러 노드에 분할·배치하는 Sharding과는 구분한다.
+
+연도별 주문 파티션에서 `WHERE year = 2025`의 예:
+
+```text
+2023 [제외] / 2024 [제외] / 2025 [조회] / 2026 [제외]
+```
+
+조회 조건으로 대상 파티션을 판별할 수 있어야 프루닝 효과를 얻는다.
+
+**운영:** 기간 단위 Range 파티션은 오래된 데이터 삭제·보관·인덱스 유지보수 범위를 줄인다. 파티션 수가 과도하면 계획·메타데이터 비용이 증가하며, 유일성 제약 등의 구현 범위는 DBMS마다 다르다. 파티션 키는 조회 조건·데이터 분포·관리 주기를 함께 고려한다.
+
+### 3.5 버퍼 관리
+
+저장장치 I/O를 줄이기 위해 페이지를 메모리에 캐시하고 재사용한다.
+
+```text
+Buffer Manager
+├─ 조회 (Buffer Pool)
+│  ├─ Hit  → 해당 Buffer Frame 사용
+│  └─ Miss → 저장장치의 Index Page·Data Page를 Frame에 적재
+└─ 페이지 관리
+   ├─ 공간 부족 → LRU·Clock 계열 등으로 교체 대상 선택
+   └─ 변경 페이지 → Dirty Page → Flush (WAL 준수)
+```
+
+**Page / Frame:** DB Page는 저장·I/O 관리 단위, Buffer Frame은 메모리에 페이지를 담는 슬롯이다. Page ID와 Frame ID는 별개이며, 데이터와 인덱스 페이지 모두 버퍼 풀에 캐싱할 수 있다.
+
+**교체:** LRU(Least Recently Used)는 가장 오래 사용하지 않은 페이지를, Clock은 참조 정보를 순환 검사해 교체 대상을 선택한다. 사용 중인 페이지는 교체하지 않으며 실제 정책은 엔진마다 다르다.
+
+**변경:** Dirty Page는 메모리에서 변경되어 아직 저장장치에 반영되지 않은 페이지다. WAL(Write-Ahead Logging)은 관련 로그를 데이터 페이지보다 먼저 영속화하는 규칙이다. DBMS 버퍼 풀과 OS 페이지 캐시는 관리 주체가 다르다.
 
 ## 4. 성능 관리
 
@@ -315,9 +332,7 @@ Column Store  ID[1, 2] Name[Kim, Lee] Age[30, 40]
    └─ 동일 조건 재측정 / 부작용 확인
 ```
 
-**핵심:** 어디가 느린가, 왜 느린가, 어떻게 개선하는가, 실제로 개선되었는가?
-
-**측정:** 대표 워크로드의 지연 시간·처리량과 CPU·I/O·잠금 대기를 확인한다.
+**측정:** 대표 워크로드의 지연 시간·처리량(TPS: 초당 트랜잭션 수)과 CPU·I/O·잠금 대기를 확인한다.
 
 **분석:** `EXPLAIN`으로 연산자 트리 형태의 예상 실행계획을 확인한다. 하위 연산자의 결과가 상위 연산자로 전달된다.
 
@@ -330,10 +345,20 @@ Hash Join
 
 Estimated Rows·Cost와 Actual Rows·Loops·I/O·Spill을 비교한다. Nested Loop는 반복 접근, Hash Join은 Build 크기·메모리, Merge Join은 정렬·중복 Key 처리 비용을 확인한다. 추정 오류 자체가 병목은 아니므로 실제 지연과 자원 사용량을 함께 본다. 실측 통계 및 집계 방식은 제품마다 다르며, PostgreSQL의 `EXPLAIN ANALYZE`는 실제 질의를 실행하므로 변경 질의에 주의한다.
 
-**개선:** 병목에 따라 SQL·Schema·System 수준에서 조정한다. 인덱스 추가는 읽기 비용을 줄일 수 있지만 쓰기·공간 비용을 늘릴 수 있다.
+**개선:** 병목의 원인에 맞춰 조정한다.
+
+| 수준 | 대표 기법 |
+|---|---|
+| SQL | 인덱스 사용이 가능한 검색 조건, JOIN·서브쿼리 개선 |
+| Schema | 인덱스·파티션 설계, 반정규화 |
+| System | 버퍼·메모리·CPU·저장장치 설정 |
+
+인덱스 추가와 반정규화는 읽기 비용을 줄일 수 있지만 쓰기·공간·정합성 관리 비용이 늘 수 있다.
 
 **검증:** 동일한 워크로드에서 개선 전후를 비교하고 다른 질의와 운영에 미치는 영향도 확인한다.
 
 ## 참고 자료
 
 - [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+- [PostgreSQL Index Types](https://www.postgresql.org/docs/current/indexes-types.html)
+- [SQL Server Index Architecture](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)

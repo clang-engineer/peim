@@ -9,7 +9,7 @@ DB 인덱스
 ├─ ① 기본 구조 → Root·Internal·Leaf / Search Key / Entry / Child Pointer / Row Locator
 ├─ ② 탐색 방식 → B-Tree 계열·T-Tree / Hash / Bitmap / R-Tree
 ├─ ③ 데이터 저장 관계 → Heap / Clustered / Non-clustered
-├─ ④ 인덱스 구성과 활용 → Dense·Sparse / Single·Composite / Lookup·Covering
+├─ ④ 인덱스 구성과 활용 → Dense·Sparse / Single·Composite / PK·Unique / Lookup·Covering
 └─ ⑤ DBMS별 구현 → SQL Server / InnoDB / PostgreSQL
 ```
 
@@ -252,7 +252,7 @@ DBMS
 
 **PostgreSQL:** Heap에 Row를 저장하고 인덱스가 TID로 참조한다. CLUSTER는 인덱스 순서에 맞춰 재배치하지만 이후 변경에도 정렬 상태를 지속적으로 유지하는 구조는 아니다.
 
-← [DBMS 내부 구조와 성능](../04-DBMS-내부구조와-성능.md)
+← [DBMS 내부 구조와 성능](04-DBMS-내부구조와-성능.md)
 
 ## 참고 자료
 

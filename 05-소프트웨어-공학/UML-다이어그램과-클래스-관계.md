@@ -1,13 +1,8 @@
 # UML 다이어그램과 클래스 관계
 
-## 이 문서에서 되짚을 질문
+[아키텍처·설계](03-아키텍처와-설계.md)의 표현 축을 확대한다.
 
-- UML은 개발 방법론인가, 모델링 언어인가?
-- 구조·행위 다이어그램은 각각 무엇을 표현하는가?
-- Class Diagram의 상속·구현·연관·집약·합성·의존은 어떻게 구분하는가?
-- ER Diagram과 UML Class Diagram은 무엇이 다른가?
-
-## 1. 전체 좌표
+## 0. 전체 구조
 
 UML(Unified Modeling Language)은 시스템의 구조와 행위를 여러 관점에서 표현하는 모델링 언어다. 개발 방법론 자체는 아니며, 모든 Diagram을 한 프로젝트에서 전부 작성할 필요도 없다.
 
@@ -33,9 +28,18 @@ UML
       └─ Interaction Overview → 상호작용 흐름의 조합
 ```
 
-Interaction 4종은 행위 Diagram 7종에 포함된다. 따라서 총 14종이며 4종을 다시 더하지 않는다.
+Interaction 4종은 행위 Diagram 7종에 포함된다. UML의 구조·행위 다이어그램은 표현 대상 기준이며, 클래스 관계는 다음과 같이 관계의 의미로 구분한다.
 
-## 2. Class Diagram — 정적 구조
+```text
+클래스 관계
+├─ 타입·계약 → Generalization / Realization
+├─ 구조적 연결 → Association (Aggregation / Composition 포함)
+└─ 사용 의존 → Dependency
+```
+
+UML 다이어그램은 총 14종이며 Interaction 4종을 다시 더하지 않는다.
+
+## 1. Class Diagram — 정적 구조
 
 ```text
 ┌───────────────────┐
@@ -428,7 +432,7 @@ Dog      ─────────▷ Animal    : 일반화 (실선 + 빈 삼�
 
 **Navigability는 별도의 최상위 관계 종류가 아니라 Association의 탐색 방향 정보**다. 화살표가 없는 Association은 양방향 탐색을 보장하지 않고, 방향이 표시되지 않았을 수도 있다. 열린 화살표 `>`와 빈 삼각형 `▷`도 구분한다. Multiplicity는 연결 가능한 객체 수이고, Navigability는 탐색 가능 방향이다.
 
-## 3. 행위 Diagram — 질문별로 구분
+## 2. 행위 Diagram — 질문별로 구분
 
 ```text
 무엇을 표현하는가?
@@ -444,7 +448,7 @@ Dog      ─────────▷ Animal    : 일반화 (실선 + 빈 삼�
 
 주문 취소를 예로 들면 Use Case는 고객의 취소 기능, Activity는 취소 가능 여부에 따른 분기, State Machine은 주문 상태 전이, Sequence는 주문·결제 서비스의 메시지 순서를 나타낸다. 같은 기능이라도 Diagram마다 질문이 다르다.
 
-## 4. ER/EER와의 경계
+## 3. ER/EER와의 경계
 
 ```text
 ER / EER                     UML Class Diagram
@@ -458,16 +462,3 @@ Supertype / Subtype          Generalization
 ER/EER는 업무 데이터의 의미와 제약을, UML Class Diagram은 객체의 타입·속성·Operation과 관계를 중심으로 표현한다. ER Diagram과 UML 전체를 같은 수준으로 비교하지 않는다.
 
 → [ER · EER 모델과 표기법](../08-데이터베이스/_보충학습/ER-EER-모델과-표기법.md) — 데이터 모델링의 관점에서 차이 확인
-
-## 5. 이해 복원
-
-1. `is-a`의 개념적 분류와 타입 호환성은 어떻게 다른가?
-2. `interface Pet extends Animal`과 `class Dog implements Pet`은 UML에서 각각 어떤 관계인가?
-3. 둘 다 상위 타입으로 치환할 수 있는데 왜 UML 표기는 다른가?
-4. Generalization과 Specialization은 어떻게 연결되고, Polymorphism은 왜 관계선이 아닌가?
-5. 실선·점선 빈 삼각형과 열린 화살표를 어떻게 구분하는가?
-6. Generalization은 객체 생성 없이 성립하는데 Composition은 어떤 인스턴스 제약을 정의하는가?
-7. 같은 Engine 클래스를 여러 Car가 사용해도 Composition이 가능한 이유는?
-8. Class·Sequence·Activity·State Machine은 각각 어떤 질문에 답하는가?
-9. C++의 `public` 상속만으로 Generalization과 Realization을 확정할 수 없는 이유는?
-10. ER Entity와 UML Class는 왜 완전히 같지 않은가?

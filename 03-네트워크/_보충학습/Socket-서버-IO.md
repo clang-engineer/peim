@@ -59,7 +59,7 @@ Connected B ──┘
 
 I/O Multiplexing은 여러 자원의 준비 상태를 한 대기 지점에서 확인한다. 호출 자체는 Blocking될 수 있으며 실제 I/O는 응용이 수행한다. select는 fd_set, poll은 pollfd 목록, epoll은 커널에 유지되는 관심 FD와 준비 이벤트를 이용한다.
 
-→ [I/O Multiplexing·Event Loop·Reactor](../../02-운영체제/IO-Multiplexing-EventLoop-Reactor.md), [File Descriptor](../../02-운영체제/FD-File-Descriptor.md): OS 실행 구조.
+→ [I/O Multiplexing·Event Loop·Reactor](../../02-운영체제/_보충학습/IO-Multiplexing-EventLoop-Reactor.md), [File Descriptor](../../02-운영체제/_보충학습/FD-File-Descriptor.md): OS 실행 구조.
 
 ## 4. 응용 통신
 

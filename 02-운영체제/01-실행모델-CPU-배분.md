@@ -8,7 +8,7 @@
 실행 모델과 CPU 배분
 ├─ ① 실행 단위 — 무엇이 실행되는가?
 │  ├─ Process → 주소 공간 / 자원 / PCB
-│  ├─ Thread → 실행 흐름 / TCB / Stack / 실행 문맥
+│  ├─ Thread → 실행 흐름 / TCB / Stack / 실행 문맥 / ULT·KLT 매핑
 │  └─ 다중 실행
 │     ├─ CPU 활용 → Multiprogramming / Multitasking
 │     ├─ 실행 단위 → Multi Process / Multithreading
@@ -37,7 +37,8 @@
 │  └─ 독립 가상주소 공간 / 파일 접근 정보 등
 ├─ Thread — 무엇을 공유하고 독립적으로 유지하는가?
 │  ├─ 공유 → Text / Data / Heap 등
-│  └─ 독립 → TCB / 실행 문맥 / Stack
+│  ├─ 독립 → TCB / 실행 문맥 / Stack
+│  └─ 실행 모델 → ULT / KLT / N:1·1:1·M:N
 └─ 다중 실행 — 여러 작업을 어떻게 처리하는가?
    ├─ CPU 활용 → Multiprogramming / Multitasking
    ├─ 실행 단위 → Multi Process / Multithreading
@@ -99,7 +100,27 @@ Process
 
 **동기화:** 프로세스 간 공유 메모리와 스레드 간 공유 데이터 모두 동시 수정 시 충돌할 수 있다. IPC와 동기화의 상세 원리는 동시성과 자원 공유 영역에서 다룬다.
 
-→ [Thread 실행 모델 · User / Kernel Mapping](스레드-실행모델-User-Kernel-Mapping.md): 실제 스케줄링 단위와 User/Kernel Thread의 대응.
+#### Thread 실행 모델 (ULT·KLT 매핑)
+
+```text
+User-level Thread (ULT)
+        ↓ Runtime / Thread Library가 매핑
+Kernel-level Thread (KLT)
+        ↓ Kernel Scheduler가 배분
+CPU
+```
+
+ULT는 사용자 수준에서 관리하는 실행 단위, KLT는 커널이 관리·스케줄링하는 실행 단위다. 매핑 방식은 ULT와 KLT의 대응 관계를 뜻한다.
+
+| 모델 | 대응 | 병렬성·Blocking | 비용 |
+|---|---|---|---|
+| Many-to-One (N:1) | 여러 ULT → KLT 1개 | 코어 간 병렬성 제한, KLT 대기 시 다른 ULT도 영향 | 사용자 수준 전환이 가벼움 |
+| One-to-One (1:1) | ULT 1개 → KLT 1개 | 병렬 실행 가능, Blocking 영향이 해당 스레드 중심 | KLT 수 증가 |
+| Many-to-Many (M:N) | 여러 ULT → 여러 KLT | 병렬 실행 가능, Blocking 영향 완화 가능 | Runtime 스케줄링 복잡 |
+
+세 모델은 발전 순서가 아니라 병렬성·비용·대기 영향 사이의 선택이다. Java Platform Thread는 1:1, Virtual Thread와 Go goroutine은 M:N 성격을 이해하는 사례다. 구체적인 구현은 서로 다르다.
+
+→ [Java Virtual Thread·Carrier Thread](_보충학습/Java-Virtual-Thread-Carrier-JVM-Scheduling.md): JVM과 OS의 스케줄링 경계.
 
 ### 다중 실행
 
@@ -313,4 +334,4 @@ Thread A의 사용자 코드 (User Mode)
 | 대표 예 | Thread A → B | User → Kernel |
 | 실행 주체 | 다른 Process / Thread로 변경 | 같은 Thread 유지 가능 |
 
-→ [Kernel 구조: Monolithic / Microkernel / Hybrid](커널-구조-모놀리틱-마이크로-하이브리드.md): 커널 서비스 배치와 성능·격리의 관계.
+→ [커널 구조](00-전체.md#커널-구조): 커널 서비스 배치와 성능·격리의 관계.

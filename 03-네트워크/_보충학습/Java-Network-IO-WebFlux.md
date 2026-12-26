@@ -66,4 +66,4 @@ HTTP Response
 
 WebFlux는 Reactive 모델을 웹 애플리케이션에 적용하는 프레임워크다. 네트워크 실행 구조와 데이터 흐름을 결합하지만 항상 단일 호출 스택이나 Netty만을 사용하는 것은 아니다.
 
-→ [Socket과 서버 I/O](Socket-서버-IO.md), [OS I/O Multiplexing](../../02-운영체제/IO-Multiplexing-EventLoop-Reactor.md): 실행 원리.
+→ [Socket과 서버 I/O](Socket-서버-IO.md), [OS I/O Multiplexing](../../02-운영체제/_보충학습/IO-Multiplexing-EventLoop-Reactor.md): 실행 원리.

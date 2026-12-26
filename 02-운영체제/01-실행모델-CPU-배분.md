@@ -9,7 +9,11 @@
 ├─ ① 실행 단위 — 무엇이 실행되는가?
 │  ├─ Process → 주소 공간 / 자원 / PCB
 │  ├─ Thread → 실행 흐름 / TCB / Stack / 실행 문맥
-│  └─ 다중 실행 → Multiprogramming / Multitasking / Multiprocessing / Multithreading
+│  └─ 다중 실행
+│     ├─ CPU 활용 → Multiprogramming / Multitasking
+│     ├─ 실행 단위 → Multi Process / Multithreading
+│     ├─ 하드웨어 자원 → Multiprocessing
+│     └─ 실행 특성 → Concurrency / Parallelism
 ├─ ② 상태 전이 — 실행 상태는 어떻게 바뀌는가?
 │  └─ New / Ready / Running / Waiting / Terminated
 ├─ ③ CPU 배분 — 누구에게 CPU를 배정하는가?
@@ -99,7 +103,7 @@ Process
 
 ### 다중 실행
 
-다중 실행 관련 용어는 CPU 활용 목적, 실행 단위, 하드웨어 자원이라는 서로 다른 관점에서 구분한다.
+다중 실행은 CPU 활용, 실행 단위, 하드웨어 자원, 실행 특성이라는 서로 다른 관점으로 구분한다.
 
 | 개념 | 핵심 원리 | 목적·특성 |
 |---|---|---|
@@ -163,7 +167,7 @@ CPU 배분
 ├─ 평가 기준 — 무엇을 우선하는가?
 │  └─ 처리량 / 대기·반환·응답시간 / 공정성 / 마감시간
 └─ 알고리즘 — 어떻게 CPU를 배분하는가?
-   ├─ 기본 스케줄링 → FCFS / SJF / SRTF / RR / Priority
+   ├─ 기본 스케줄링 → FCFS / SJF / HRRN / SRTF / RR / Priority
    ├─ 다중 큐 스케줄링 → MLQ / MLFQ
    └─ 실시간 스케줄링 → RM / EDF
 ```
@@ -215,6 +219,7 @@ Waiting → Ready는 I/O·이벤트 완료에 따른 상태 전이이며, 중기
 |---|---|---|---|
 | 기본 스케줄링 | FCFS (First Come First Served) | 도착 순서 | 비선점형 |
 | | SJF (Shortest Job First) | 실행 시간이 짧은 작업 | 비선점형 |
+| | HRRN (Highest Response Ratio Next) | 응답률 (대기시간+예상 실행시간)/예상 실행시간이 가장 높은 작업 | 비선점형 |
 | | SRTF (Shortest Remaining Time First) | 남은 시간이 짧은 작업 | 선점형 |
 | | RR (Round Robin) | Time Quantum에 따른 순환 | 선점형 |
 | | Priority | 우선순위 | 둘 다 가능 |
@@ -223,13 +228,13 @@ Waiting → Ready는 I/O·이벤트 완료에 따른 상태 전이이며, 중기
 | 실시간 스케줄링 | RM (Rate Monotonic) | 반복 주기가 짧은 작업 우선 | 표준 모델은 선점형 |
 | | EDF (Earliest Deadline First) | 마감시간이 가까운 작업 우선 | 둘 다 가능 (대표 모델은 선점형) |
 
-기본 스케줄링·다중 큐·실시간은 학습을 위한 묶음이며 상호 배타적인 분류는 아니다. 다중 큐 내부에서 FCFS나 RR을 사용할 수 있고, 실시간 스케줄링에도 우선순위 기반 정책이 적용될 수 있다.
-
-SRTF는 SJF의 선점형 방식이다. 다중 큐는 큐 관리 구조, 실시간 스케줄링은 시간 제약을 충족하기 위한 정책이므로 선점 여부와 별개의 분류축이다. 표의 선점 여부는 대표적인 개념 모델을 기준으로 하며, 실제 정책과 구현에 따라 달라질 수 있다.
+기본·다중 큐·실시간은 학습용 묶음이다. 다중 큐 내부에서 FCFS·RR을, 실시간 정책에서 우선순위를 활용할 수 있다. SRTF는 SJF의 선점형 방식이며, 표는 대표 모델 기준이다.
 
 **FCFS:** 긴 작업 뒤에 짧은 작업이 기다리는 Convoy Effect가 발생할 수 있다.
 
 **SJF·Priority:** 특정 작업이 장기간 실행 기회를 얻지 못하는 Starvation(기아 현상)이 발생할 수 있다. 우선순위 정책에서는 대기 시간이 길어질수록 우선순위를 높이는 Aging으로 완화할 수 있다.
+
+**HRRN:** 대기시간이 길수록 응답률이 증가하여 짧은 작업 우선 정책의 기아 문제를 완화한다.
 
 **RR:** Time Quantum(한 번에 배정하는 CPU 시간)이 너무 짧으면 문맥 교환 비용이 증가하고, 너무 길면 FCFS에 가까워진다.
 

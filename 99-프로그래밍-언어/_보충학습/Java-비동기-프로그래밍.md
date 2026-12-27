@@ -52,7 +52,7 @@ ExecutorService executor = Executors.newFixedThreadPool(4);
 Future<Integer> future = executor.submit(() -> compute());
 ```
 
-ExecutorService는 submit(Future), shutdown, invokeAll 등 작업·수명 관리 기능을 확장한다. C++의 std::thread와 Task Scheduler/Thread Pool은 직관을 돕는 기준점이지 동일한 표준 API를 뜻하지 않는다.
+ExecutorService는 submit(Future), shutdown(신규 작업 접수 중단, 기존 제출 작업은 수행), invokeAll 등 작업·수명 관리 기능을 확장한다. C++의 std::thread와 Task Scheduler/Thread Pool은 직관을 돕는 기준점이지 동일한 표준 API를 뜻하지 않는다.
 
 ## 2. 결과와 완료 흐름
 
@@ -82,7 +82,14 @@ loadUser().thenApply(user -> user.getName());
 loadUser().thenCompose(user -> loadOrder(user));
 ```
 
-thenApply는 일반 값을 반환하는 변환, thenCompose는 다른 CompletionStage를 반환하는 작업을 평탄화해 연결한다. 완료 Stage 표현과 실제 실행 Thread/Executor는 다른 축이다.
+thenApply는 일반 값을 반환하는 변환, thenCompose는 다른 CompletionStage를 반환하는 작업을 평탄화해 연결한다.
+
+```text
+CompletableFuture<User>
+├─ thenApply(User → String)                 → CompletableFuture<String>
+├─ thenApply(User → CompletableFuture<Order>) → CompletableFuture<CompletableFuture<Order>>
+└─ thenCompose(User → CompletableFuture<Order>) → CompletableFuture<Order>
+``` 완료 Stage 표현과 실제 실행 Thread/Executor는 다른 축이다.
 
 ```java
 CompletableFuture.supplyAsync(
@@ -126,7 +133,7 @@ Virtual Thread 대기 → Carrier 반환 가능 → 다른 Virtual Thread 실행
 다시 스케줄링·Mount → 실행 재개
 ```
 
-Virtual Thread는 JVM이 관리하는 Thread로, OS 스레드와 1:1 대응하지 않는다. 지원되는 대기에서 Carrier가 다른 작업을 실행할 수 있다. 일부 동작은 Carrier를 점유할 수 있으며 세부는 JDK 버전·연산에 따라 다르다.
+Virtual Thread는 JVM이 관리하는 Thread로, OS 스레드와 1:1 대응하지 않는다. OS는 Carrier의 OS Thread를 스케줄링하고 JVM은 Virtual Thread의 실행 상태를 관리한다. 지원되는 대기에서 Carrier가 다른 작업을 실행할 수 있다. 일부 동작은 Carrier를 점유할 수 있으며 세부는 JDK 버전·연산에 따라 다르다.
 
 ```java
 try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {

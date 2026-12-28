@@ -154,11 +154,18 @@ Executor → 선택된 접근 경로
 
 ```text
 Index
-├─ 탐색 구조 → B-Tree·B+Tree·B*Tree / Hash / Bitmap / R-Tree
-├─ 클러스터링 → Clustered / Nonclustered
-├─ 인덱스 밀도 → Dense / Sparse
-├─ 키 구성 → Single / Composite
-└─ 질의 활용 → Covering / Non-covering
+├─ 탐색 구조 — 어떻게 탐색하는가?
+│  ├─ B-Tree·B+Tree·B*Tree
+│  │  └─ B-Tree/B+Tree 차이 → 결과 엔트리의 노드 위치
+│  └─ Hash / Bitmap / R-Tree
+├─ 클러스터링 — 실제 Row와 어떤 관계인가?
+│  └─ Clustered / Nonclustered
+├─ 인덱스 밀도 — 어떤 키 값에 엔트리를 두는가?
+│  └─ Dense / Sparse
+├─ 키 구성 — 어떤 컬럼 조합으로 구성하는가?
+│  └─ Single / Composite
+└─ 질의 활용 — 인덱스만으로 결과를 얻을 수 있는가?
+   └─ Covering / Non-covering
 ```
 
 **탐색 구조:** B-Tree 계열은 한 페이지에 여러 키와 포인터를 담아 분기 폭(Fan-out)을 높이고 탐색 높이를 줄인다. 분할·재분배·병합으로 균형을 유지한다.

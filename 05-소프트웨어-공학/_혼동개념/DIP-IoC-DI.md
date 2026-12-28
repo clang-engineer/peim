@@ -54,6 +54,18 @@ new SearchService(new ElasticSearch());
 - DIP를 적용해도 객체 공급에 반드시 DI를 사용할 필요는 없다.
 - 프레임워크가 Controller를 호출하는 것도 IoC이며, 그 호출 자체는 DI가 아니다.
 
+### Bridge와의 차이
+
+```text
+DIP    → 의존 대상 (추상화)
+DI     → 공급 방식 (외부 주입)
+Bridge → 설계 구조 (독립적인 두 변화축)
+```
+
+예: Report 계층(통계·연구)과 Renderer 계층(PDF·Excel)을 분리하고 객체 참조로 조합한다. Renderer를 생성자로 주입하면 DI도 사용한 것이다. DI 자체가 Bridge는 아니며 Bridge에 DI가 필수인 것도 아니다.
+
+→ [Bridge 상세 구조](../_보충학습/디자인-패턴/02-구조-패턴.md#26-bridge--독립적으로-변하는-두-축을-분리한다)
+
 ## 5. 백지복습
 
 - DIP와 IoC에서 각각 무엇이 역전되는가?
@@ -61,6 +73,7 @@ new SearchService(new ElasticSearch());
 - DI를 사용해도 DIP를 위반할 수 있는가?
 - 컨테이너 없이 DI를 구현할 수 있는가?
 - DI 이외의 IoC 사례는 무엇인가?
+- DI를 이용한 일반적인 객체 합성과 Bridge의 구분 기준은?
 
 ## 6. 핵심 기억 공식
 

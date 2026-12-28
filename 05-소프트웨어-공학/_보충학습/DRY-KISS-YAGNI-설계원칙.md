@@ -1,19 +1,19 @@
 # DRY · KISS · YAGNI — 설계 원칙을 판단 도구로 쓰기
 
-> 연결: [아키텍처·설계](../03-아키텍처와-설계.md)
+> 연결: [아키텍처·설계](../02-아키텍처와-설계.md)
 >
 > 성격: 보충학습. 모듈화·결합도·객체지향 설계원칙을 실제 변경 판단과 연결한다.
 
 ## 0. 전체 구조
 
 ```text
-DRY
+DRY (Don't Repeat Yourself)
 → 같은 지식이 여러 곳에서 따로 관리되지 않게 한다
 
-KISS
+KISS (Keep It Simple, Stupid)
 → 문제를 해결하는 데 필요하지 않은 복잡성을 줄인다
 
-YAGNI
+YAGNI (You Aren't Gonna Need It)
 → 아직 실제 요구가 없는 기능·추상화를 미리 만들지 않는다
 ```
 

@@ -10,7 +10,8 @@ DB 인덱스
 ├─ ② 탐색 방식 → B-Tree 계열·T-Tree / Hash / Bitmap / R-Tree
 ├─ ③ 데이터 저장 관계 → Heap / Clustered / Non-clustered
 ├─ ④ 인덱스 구성과 활용 → Dense·Sparse / Single·Composite / PK·Unique / Lookup·Covering
-└─ ⑤ DBMS별 구현 → SQL Server / InnoDB / PostgreSQL
+├─ ⑤ DBMS별 구현 → SQL Server / InnoDB / PostgreSQL
+└─ ⑥ 인덱스 설계 → 접근 패턴 / 데이터 특성 / 구성 / 유지 비용 / 검증
 ```
 
 ## 1. 기본 구조
@@ -251,6 +252,21 @@ DBMS
 **InnoDB:** 기본키 → 모든 키 컬럼이 NOT NULL인 첫 번째 Unique Index → 내부 생성 Row ID 순으로 Clustered Key를 선택한다. Secondary Index는 Clustered Key를 참조한다.
 
 **PostgreSQL:** Heap에 Row를 저장하고 인덱스가 TID로 참조한다. CLUSTER는 인덱스 순서에 맞춰 재배치하지만 이후 변경에도 정렬 상태를 지속적으로 유지하는 구조는 아니다.
+
+## 6. 인덱스 설계
+
+```text
+인덱스 설계 — 무엇을 고려하는가?
+├─ 접근 패턴 → WHERE / JOIN / ORDER BY
+├─ 데이터 특성 → 카디널리티·선택도·분포
+├─ 인덱스 구성 → 유형·복합 키 순서·Covering
+├─ 유지 비용 → 저장 공간·갱신 비용
+└─ 효과 검증 → 실행 계획·접근 비용
+```
+
+카디널리티(컬럼의 서로 다른 값 수)와 선택도(조건을 만족하는 행의 비율)를 구분한다. 조회 비율이 높거나 테이블이 작으면 Table Scan이 유리할 수 있다. 낮은 카디널리티만으로 인덱스의 효과를 판단하지 않는다.
+
+인덱스는 읽기 비용을 줄이는 대신 저장 공간과 INSERT·UPDATE·DELETE 시 유지 비용을 추가한다. 실제 실행 계획과 부하를 비교해 필요한 인덱스를 선정한다.
 
 ← [DBMS 내부 구조와 성능](04-DBMS-내부구조와-성능.md)
 

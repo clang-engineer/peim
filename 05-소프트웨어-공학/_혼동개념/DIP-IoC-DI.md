@@ -64,7 +64,7 @@ Bridge → 설계 구조 (독립적인 두 변화축)
 
 예: Report 계층(통계·연구)과 Renderer 계층(PDF·Excel)을 분리하고 객체 참조로 조합한다. Renderer를 생성자로 주입하면 DI도 사용한 것이다. DI 자체가 Bridge는 아니며 Bridge에 DI가 필수인 것도 아니다.
 
-→ [Bridge 상세 구조](../디자인-패턴.md#구조-구성)
+→ [Bridge 상세 구조](../02-01-디자인-패턴.md#구조-구성)
 
 ## 5. 백지복습
 
